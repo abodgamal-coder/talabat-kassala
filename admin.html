@@ -72,7 +72,7 @@
 // Same Apps Script web app URL as the customer page
 var API = 'https://script.google.com/macros/s/AKfycbzGezVruFyOa-YpZL7qKaPyhHaZz-iq9rx9Vi8ghChYGpTHBi0zWiKO4sskzclQsSohDg/exec';
 var app=document.getElementById('app'),tip=document.getElementById('tip'),data=null,pw=sessionStorage.getItem('tk_admin')||'';
-var f={range:'7',r:'',s:'',q:''};
+var f={range:'7',r:'',s:'',q:'',from:'',to:''};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function post(b){b.password=pw;return fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
 function n(x){return (Math.round((x||0)*100)/100).toLocaleString('en-US');}
@@ -159,13 +159,19 @@ function draw(){
     '<p class="muted">ينشئ شيت جديد للمطعم في حسابك. شاركه مع صاحب المطعم (محرر)، وبعد أن يكمل الأسعار والتوصيل غيّر "ظاهر في الصفحة" إلى نعم في شيت الإدارة.</p>'+
     '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></details>';
 
-  var list=base.filter(function(o){
+  var src=(f.from||f.to)?data.orders.filter(function(o){var d=day(o.date);
+    return (!f.r||o.rid===f.r)&&(!f.from||d>=f.from)&&(!f.to||d<=f.to);}):base;
+  var list=src.filter(function(o){
     if(f.s&&o.status!==f.s)return false;
     if(f.q&&(o.no+' '+o.name+' '+o.phone).indexOf(f.q)<0)return false;return true;
   });
   h+='<h2 style="margin:16px 0 10px;font-size:18px">الطلبات ('+list.length+')</h2><div class="filters">'+
     '<select id="fs"><option value="">كل الحالات</option>'+data.statuses.map(function(s){return '<option'+(f.s===s?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>'+
-    '<input id="fq" placeholder="بحث بالاسم أو الهاتف أو رقم الطلب" value="'+esc(f.q)+'"></div>';
+    '<input id="fq" placeholder="بحث بالاسم أو الهاتف أو رقم الطلب" value="'+esc(f.q)+'">'+
+    '<label class="muted">من <input type="date" id="ffrom" value="'+esc(f.from)+'"></label>'+
+    '<label class="muted">إلى <input type="date" id="fto" value="'+esc(f.to)+'"></label>'+
+    ((f.from||f.to)?'<button class="btn" id="fclr" style="background:#888">مسح التاريخ</button>':'')+
+    '</div>'+((f.from||f.to)?'<div class="muted" style="margin:-6px 0 10px">القائمة تعرض الطلبات بين التاريخين، بغض النظر عن فترة الأعلى</div>':'');
   if(!list.length)h+='<p class="muted">لا توجد طلبات</p>';
   list.slice(0,200).forEach(function(o){
     var rc=safeUrl(o.receipt);
@@ -185,6 +191,9 @@ function draw(){
   document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){f.range=b.getAttribute('data-r');draw();};});
   document.getElementById('fr').onchange=function(){f.r=this.value;draw();};
   document.getElementById('fs').onchange=function(){f.s=this.value;draw();};
+  document.getElementById('ffrom').onchange=function(){f.from=this.value;draw();};
+  document.getElementById('fto').onchange=function(){f.to=this.value;draw();};
+  if(document.getElementById('fclr'))document.getElementById('fclr').onclick=function(){f.from='';f.to='';draw();};
   document.getElementById('fq').oninput=function(){f.q=this.value;draw();var el=document.getElementById('fq');el.focus();el.setSelectionRange(el.value.length,el.value.length);};
   document.querySelectorAll('[data-tip]').forEach(function(el){
     el.onmousemove=function(e){tip.textContent=el.getAttribute('data-tip');tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px';};
