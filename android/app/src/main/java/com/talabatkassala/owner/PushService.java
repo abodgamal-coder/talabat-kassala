@@ -18,7 +18,7 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
 public class PushService extends FirebaseMessagingService {
-  static final String CHANNEL = "orders";
+  static final String CHANNEL = "orders_msg";
   static final String PREFS = "tk";
 
   static void saveToken(Context c, String t) {
@@ -31,15 +31,15 @@ public class PushService extends FirebaseMessagingService {
 
   static void ensureChannel(Context c) {
     NotificationManager nm = c.getSystemService(NotificationManager.class);
+    if (nm.getNotificationChannel("orders") != null) nm.deleteNotificationChannel("orders");
     if (nm.getNotificationChannel(CHANNEL) != null) return;
     NotificationChannel ch = new NotificationChannel(CHANNEL, "الطلبات الجديدة", NotificationManager.IMPORTANCE_HIGH);
-    Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-    if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+    Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
     ch.setSound(sound, new AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
     ch.enableVibration(true);
-    ch.setVibrationPattern(new long[]{0, 800, 400, 800, 400, 800});
+    ch.setVibrationPattern(new long[]{0, 400, 250, 400});
     ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
     nm.createNotificationChannel(ch);
   }
@@ -67,11 +67,10 @@ public class PushService extends FirebaseMessagingService {
         .setContentTitle(title)
         .setContentText(body)
         .setPriority(NotificationCompat.PRIORITY_MAX)
-        .setCategory(NotificationCompat.CATEGORY_CALL)
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setAutoCancel(true)
         .setContentIntent(pi)
         .build();
-    n.flags |= Notification.FLAG_INSISTENT;
     String no = d.containsKey("orderNo") ? d.get("orderNo") : String.valueOf(System.currentTimeMillis());
     getSystemService(NotificationManager.class).notify(no.hashCode(), n);
   }
