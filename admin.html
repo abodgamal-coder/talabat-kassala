@@ -159,7 +159,7 @@ function draw(){
     '<p class="muted">كل صاحب مطعم يدخل إلى صفحته بالمعرف وكلمة مرور تضعها أنت هنا، ويرى طلبات مطعمه فقط ويعدل القائمة والأسعار والتوصيل والإعدادات. رابط الصفحة: '+
     '<a href="owner.html" target="_blank" rel="noopener">صفحة المطعم</a></p>'+
     '<div class="filters"><select id="opr">'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name)+' ('+esc(r.id)+')</option>';}).join('')+'</select>'+
-    '<input id="opw" type="text" autocomplete="off" placeholder="كلمة مرور جديدة لصاحب المطعم (6 أحرف على الأقل)"><button class="btn" id="opsave">حفظ</button></div><div class="err" id="operr"></div></details>';
+    '<input id="opw" type="text" autocomplete="off" placeholder="كلمة مرور جديدة لصاحب المطعم"><button class="btn" id="opsave">حفظ</button></div><div class="err" id="operr"></div></details>';
   h+='<details class="order" style="border-color:#888"><summary><b>إضافة مطعم جديد</b></summary>'+
     '<p class="muted">ينشئ شيت جديد للمطعم في حسابك. شاركه مع صاحب المطعم (محرر)، وبعد أن يكمل الأسعار والتوصيل غيّر "ظاهر في الصفحة" إلى نعم في شيت الإدارة.</p>'+
     '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></details>';
