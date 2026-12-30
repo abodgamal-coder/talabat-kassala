@@ -278,9 +278,13 @@ function bindSave(collect){
     }).catch(function(){b.disabled=false;document.getElementById('smsg').textContent='';document.getElementById('serr').textContent='تعذر الحفظ، حاول مرة أخرى';});
   };
 }
+function secSelect(cur){
+  var list=(st.msecs||[]).slice();if(cur&&list.indexOf(cur)<0)list.push(cur);
+  return '<select class="m-sec">'+list.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'<option value="__new">+ قسم جديد...</option></select>';
+}
 function menuRow(m){
   var hi=!!(m.ingredients||'').trim(),hs=!!(m.size||'').trim();
-  return '<tr class="'+(hi?'':'no-ing ')+(hs?'':'no-size')+'"><td class="full" data-l="القسم"><input class="m-sec" value="'+esc(m.section)+'" placeholder="القسم"></td><td class="full" data-l="الصنف"><input class="m-item" value="'+esc(m.item)+'" placeholder="الصنف"></td>'+
+  return '<tr class="'+(hi?'':'no-ing ')+(hs?'':'no-size')+'"><td class="full" data-l="القسم">'+secSelect(m.section)+'</td><td class="full" data-l="الصنف"><input class="m-item" value="'+esc(m.item)+'" placeholder="الصنف"></td>'+
     '<td class="full opts"><label class="opt"><input type="checkbox" class="t-ing"'+(hi?' checked':'')+'> له مكونات</label><label class="opt"><input type="checkbox" class="t-size"'+(hs?' checked':'')+'> له حجم</label></td>'+
     '<td class="full c-ing" data-l="المكونات"><input class="m-ing" value="'+esc(m.ingredients)+'" placeholder="المكونات"></td><td class="w-size c-size" data-l="الحجم"><input class="m-size" value="'+esc(m.size)+'" placeholder="الحجم"></td>'+
     '<td class="w-price" data-l="السعر"><input class="m-price" inputmode="decimal" value="'+esc(m.price)+'" placeholder="السعر"></td>'+
@@ -289,7 +293,8 @@ function menuRow(m){
 function drawMenu(){
   var pane=document.getElementById('pane');
   var groups=[],gi={};
-  st.cfg.menu.forEach(function(m){var k=m.section||'أخرى';if(!(k in gi)){gi[k]=groups.length;groups.push({name:k,items:[]});}groups[gi[k]].items.push(m);});
+  st.cfg.menu.forEach(function(m){var k=m.section||'أخرى';m.section=k;if(!(k in gi)){gi[k]=groups.length;groups.push({name:k,items:[]});}groups[gi[k]].items.push(m);});
+  st.msecs=groups.map(function(g){return g.name;});
   var grp=function(g){return '<tbody class="grp" data-sec="'+esc(g.name)+'"><tr class="gh"><td colspan="8"><b>'+esc(g.name)+'</b> <span class="muted">('+g.items.length+')</span>'+
     '<button class="btn light gadd" type="button">+ صنف في هذا القسم</button></td></tr>'+g.items.map(menuRow).join('')+'</tbody>';};
   pane.innerHTML='<div class="card"><h3 style="margin-top:0">القائمة والأسعار</h3><p class="muted">الأسعار بالألف جنيه. الصنف بدون سعر أو غير متوفر لا يظهر للعملاء. لأحجام نفس الصنف اكتب الصنف في عدة صفوف بأحجام مختلفة.</p>'+
@@ -304,23 +309,38 @@ function drawMenu(){
     [].forEach.call(tab.querySelectorAll('tbody.grp'),function(t){t.hidden=!!st.msec&&t.getAttribute('data-sec')!==st.msec;});
   };
   fil.addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(b){st.msec=b.getAttribute('data-s');drawChips();}});
+  var groupOf=function(name){
+    var t=[].filter.call(tab.querySelectorAll('tbody.grp'),function(x){return x.getAttribute('data-sec')===name;})[0];
+    if(!t){tab.insertAdjacentHTML('beforeend',grp({name:name,items:[]}));t=tab.querySelector('tbody.grp:last-of-type');}
+    return t;
+  };
+  var addSec=function(name){
+    if(st.msecs.indexOf(name)>=0)return;st.msecs.push(name);
+    [].forEach.call(tab.querySelectorAll('select.m-sec'),function(sel){var o=document.createElement('option');o.textContent=name;sel.insertBefore(o,sel.querySelector('option[value="__new"]'));});
+  };
+  var recount=function(){[].forEach.call(tab.querySelectorAll('tbody.grp'),function(t){var c=t.querySelector('tr.gh .muted');if(c)c.textContent='('+t.querySelectorAll('tr:not(.gh)').length+')';});};
   tab.addEventListener('change',function(e){
     var t=e.target,tr=t.closest('tr');
+    if(t.classList.contains('m-sec')){
+      var name=t.value;
+      if(name==='__new'){name=(prompt('اسم القسم الجديد')||'').trim();if(!name){t.value=tr.closest('tbody').getAttribute('data-sec');return;}addSec(name);t.value=name;}
+      var g=groupOf(name);if(g!==tr.closest('tbody')){g.appendChild(tr);recount();drawChips();}
+      st.dirty=true;return;
+    }
     if(t.classList.contains('t-ing')){tr.classList.toggle('no-ing',!t.checked);if(t.checked)tr.querySelector('.m-ing').focus();}
     if(t.classList.contains('t-size')){tr.classList.toggle('no-size',!t.checked);if(t.checked)tr.querySelector('.m-size').focus();}
   });
   tab.addEventListener('click',function(e){
-    if(e.target.closest('td.del button')){e.target.closest('tr').remove();st.dirty=true;return;}
+    if(e.target.closest('td.del button')){e.target.closest('tr').remove();recount();st.dirty=true;return;}
     var ga=e.target.closest('.gadd');
     if(ga){var t=ga.closest('tbody');t.insertAdjacentHTML('beforeend',menuRow({section:t.getAttribute('data-sec'),item:'',ingredients:'',size:'',price:'',available:true}));
-      t.querySelector('tr:last-child .m-item').focus();st.dirty=true;}
+      t.querySelector('tr:last-child .m-item').focus();recount();st.dirty=true;}
   });
   document.getElementById('madd').onclick=function(){
     var name=(prompt('اسم القسم الجديد')||'').trim();if(!name)return;
-    var t=[].filter.call(tab.querySelectorAll('tbody.grp'),function(x){return x.getAttribute('data-sec')===name;})[0];
-    if(!t){tab.insertAdjacentHTML('beforeend',grp({name:name,items:[]}));t=tab.querySelector('tbody.grp:last-of-type');}
+    addSec(name);var t=groupOf(name);
     t.insertAdjacentHTML('beforeend',menuRow({section:name,item:'',ingredients:'',size:'',price:'',available:true}));
-    st.msec=name;drawChips();t.querySelector('tr:last-child .m-item').focus();st.dirty=true;
+    st.msec=name;drawChips();recount();t.querySelector('tr:last-child .m-item').focus();st.dirty=true;
   };
   drawChips();
   bindSave(function(){return{menu:[].map.call(tab.querySelectorAll('tbody.grp tr:not(.gh)'),function(tr){var q=function(c){return tr.querySelector(c);};
