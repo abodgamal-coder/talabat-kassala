@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1077192197711",
+    "project_id": "talabat-kassala",
+    "storage_bucket": "talabat-kassala.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1077192197711:android:aaf6d70b3e2aafe6eb0c3a",
+        "android_client_info": {
+          "package_name": "com.talabatkassala.owner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4o7HuKeHJa6WhohBVXKRF66r4KFEk97E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
