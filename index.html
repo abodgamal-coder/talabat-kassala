@@ -330,7 +330,8 @@ function drawCheckout(){
 
   h+='<div class="panel"><h3>بيانات التوصيل</h3>'+
     '<label>الاسم</label><input type="text" id="name" autocomplete="name" value="'+esc(saved.name||'')+'">'+
-    '<label>رقم الهاتف</label><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="09xxxxxxxx" value="'+esc(saved.phone||'')+'">'+
+    '<label>رقم الهاتف (10 أرقام)</label><input type="tel" id="phone" autocomplete="tel" inputmode="numeric" maxlength="10" pattern="0[0-9]{9}" placeholder="09xxxxxxxx" dir="ltr" style="text-align:right" value="'+esc(saved.phone||'')+'">'+
+    '<div class="err" id="phoneErr" style="min-height:0"></div>'+
     '<label>المنطقة</label><select id="area"><option value="">اختر المنطقة</option>'+
       areas.map(function(a){return '<option'+(a===saved.area?' selected':'')+'>'+esc(a)+'</option>';}).join('')+'</select>'+
     '<label>الحي</label><select id="district"></select>'+
@@ -389,6 +390,12 @@ function drawCheckout(){
     if($('bankBox'))$('bankBox').hidden=p!=='bankak';
     bar('تأكيد الطلب','',submit,false);
   }
+  // phone: digits only (Arabic digits converted), at most 10
+  $('phone').oninput=function(){
+    var v=this.value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/\D/g,'').slice(0,10);
+    if(v!==this.value)this.value=v;
+    $('phoneErr').textContent=v&&v.length<10?'باقي '+(10-v.length)+' أرقام':(v&&v[0]!=='0'?'الرقم يجب أن يبدأ بصفر':'');
+  };
   $('area').onchange=fillDistricts;$('district').onchange=totals;
   document.querySelectorAll('.pay label').forEach(function(l){l.onclick=function(){setPay(l.getAttribute('data-p'));};});
   document.querySelectorAll('.qty').forEach(function(el){
@@ -417,7 +424,7 @@ function drawCheckout(){
     var err=$('err');err.textContent='';
     var c={name:$('name').value.trim(),phone:$('phone').value.trim(),area:$('area').value,district:$('district').value,address:$('address').value.trim(),notes:$('notes').value.trim()};
     if(!c.name||!c.phone||!c.address){err.textContent='أكمل الاسم ورقم الهاتف والعنوان';return;}
-    if(c.phone.replace(/\D/g,'').length<9){err.textContent='رقم الهاتف غير صحيح';return;}
+    if(!/^0\d{9}$/.test(c.phone)){err.textContent='رقم الهاتف يجب أن يكون 10 أرقام ويبدأ بصفر، مثل 0912345678';$('phone').focus();return;}
     if(!delivery()){err.textContent='اختر المنطقة والحي';return;}
     if(R.minOrder&&subtotal()<R.minOrder){err.textContent='الحد الأدنى للطلب '+money(R.minOrder);return;}
     if(pay==='bankak'&&!receipt){err.textContent='ارفع صورة إشعار بنكك';return;}
