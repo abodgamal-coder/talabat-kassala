@@ -76,6 +76,21 @@ var f={range:'7',r:'',s:'',q:'',from:'',to:''};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function post(b){b.password=pw;return fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
 function n(x){return (Math.round((x||0)*100)/100).toLocaleString('en-US');}
+function showReceipt(no){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML='<div style="color:#fff;margin-bottom:10px">جاري تحميل صورة الإشعار...</div><button class="btn" style="background:#fff;color:#222">إغلاق</button>';
+  ov.querySelector('button').onclick=function(){ov.remove();};
+  document.body.appendChild(ov);
+  post({action:'receipt_image',orderNo:no}).then(function(d){
+    var msg=ov.querySelector('div');
+    if(!d.ok||!/^image\/(jpeg|png|webp|gif)$/.test(d.mime||'')){msg.textContent=d.error||'تعذر عرض الصورة';return;}
+    var img=document.createElement('img');img.src='data:'+d.mime+';base64,'+d.data;img.alt='صورة إشعار بنكك';
+    img.style.cssText='max-width:100%;max-height:80vh;border-radius:8px;background:#fff';
+    msg.replaceWith(img);
+  }).catch(function(){ov.querySelector('div').textContent='تعذر الاتصال، حاول مرة أخرى';});
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rc]');if(b){e.preventDefault();showReceipt(b.getAttribute('data-rc'));}});
 function safeUrl(u){return /^https:\/\/drive\.google\.com\//.test(u)?u:'';}
 function day(iso){return new Date(new Date(iso).getTime()+2*3600*1000).toISOString().slice(0,10);} // Khartoum UTC+2
 function today(){return day(new Date().toISOString());}
@@ -188,7 +203,7 @@ function draw(){
       '<div>المكان: '+esc(o.area)+' - '+esc(o.district)+'</div><div>العنوان: '+esc(o.address)+'</div></div>'+
       '<pre>'+esc(o.items)+'</pre>'+
       '<div class="ogrid"><div>المجموع: '+n(o.subtotal)+'</div><div>التوصيل: '+n(o.delivery)+'</div><div><b>الإجمالي: '+n(o.total)+'</b></div>'+
-      '<div>الدفع: '+esc(o.payment)+(rc?' · <a href="'+esc(rc)+'" target="_blank" rel="noopener">صورة الإشعار</a>':'')+'</div></div>'+
+      '<div>الدفع: '+esc(o.payment)+(rc?' · <a href="#" data-rc="'+esc(o.no)+'">صورة الإشعار</a>':'')+'</div></div>'+
       (o.notes?'<div class="muted">ملاحظات: '+esc(o.notes)+'</div>':'')+'</div>';
   });
   app.innerHTML=h;
