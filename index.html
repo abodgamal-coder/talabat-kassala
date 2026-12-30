@@ -456,14 +456,10 @@ function shrink(file){
 
 function showDone(d){
   bar(null);heroMini('تم استلام طلبك',state.rest.name,false);
-  var wa='https://wa.me/'+d.whatsapp+'?text='+encodeURIComponent(d.text);
   app.innerHTML='<div class="panel ok"><div class="big">✅</div><h2>رقم طلبك '+esc(d.orderNo)+'</h2>'+
-    '<p>جاري فتح واتساب برسالة الطلب جاهزة. اضغط إرسال في واتساب ليصل الطلب للمطعم.</p>'+
-    '<p class="muted">إذا لم يفتح واتساب تلقائيا، اضغط الزر:</p>'+
-    '<a class="wa" href="'+esc(wa)+'">فتح واتساب</a>'+
+    '<p>تم إرسال طلبك إلى المطعم، وسيتواصل معك على رقمك لتأكيد الطلب والتوصيل.</p>'+
     '<p class="muted">الإجمالي '+esc((Math.round(d.total*100)/100).toLocaleString('en-US')+' '+d.currency)+'</p>'+
     '<a href="#/" class="muted">العودة إلى المطاعم</a></div>';
-  setTimeout(function(){location.href=wa;},700);
 }
 
 /* ---------- router ---------- */

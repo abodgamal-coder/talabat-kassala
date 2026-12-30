@@ -155,6 +155,11 @@ function draw(){
   h+='<div class="grid"><div class="card"><h2>طريقة الدفع</h2><div class="hint">عدد الطلبات، بدون الملغي</div>'+hbars(group(live,function(o){return o.payment;},function(){return 1;}),cnt,true)+'</div>';
   h+='<div class="card"><h2>حالة الطلبات</h2><div class="hint">كل الطلبات في الفترة</div>'+hbars(data.statuses.map(function(s){return{k:s,v:base.filter(function(o){return o.status===s;}).length};}).filter(function(r){return r.v;}),cnt,true)+'</div></div>';
 
+  h+='<details class="order" style="border-color:#888"><summary><b>صفحة صاحب المطعم وكلمة المرور</b></summary>'+
+    '<p class="muted">كل صاحب مطعم يدخل إلى صفحته بالمعرف وكلمة مرور تضعها أنت هنا، ويرى طلبات مطعمه فقط ويعدل القائمة والأسعار والتوصيل والإعدادات. رابط الصفحة: '+
+    '<a href="owner.html" target="_blank" rel="noopener">صفحة المطعم</a></p>'+
+    '<div class="filters"><select id="opr">'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name)+' ('+esc(r.id)+')</option>';}).join('')+'</select>'+
+    '<input id="opw" type="text" autocomplete="off" placeholder="كلمة مرور جديدة لصاحب المطعم (6 أحرف على الأقل)"><button class="btn" id="opsave">حفظ</button></div><div class="err" id="operr"></div></details>';
   h+='<details class="order" style="border-color:#888"><summary><b>إضافة مطعم جديد</b></summary>'+
     '<p class="muted">ينشئ شيت جديد للمطعم في حسابك. شاركه مع صاحب المطعم (محرر)، وبعد أن يكمل الأسعار والتوصيل غيّر "ظاهر في الصفحة" إلى نعم في شيت الإدارة.</p>'+
     '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></details>';
@@ -199,6 +204,12 @@ function draw(){
     el.onmousemove=function(e){tip.textContent=el.getAttribute('data-tip');tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px';};
     el.onmouseleave=function(){tip.style.display='none';};
   });
+  document.getElementById('opsave').onclick=function(){
+    var b=this,e=document.getElementById('operr'),inp=document.getElementById('opw');b.disabled=true;e.textContent='جاري الحفظ...';
+    post({action:'admin_owner_password',restaurant:document.getElementById('opr').value,ownerPassword:inp.value}).then(function(d){
+      b.disabled=false;e.textContent=d.ok?'تم حفظ كلمة المرور. أرسلها لصاحب المطعم مع المعرف.':d.error;if(d.ok)inp.value='';
+    }).catch(function(){b.disabled=false;e.textContent='تعذر الاتصال';});
+  };
   document.getElementById('nadd').onclick=function(){
     var b=this,e=document.getElementById('nerr');b.disabled=true;e.textContent='جاري الإنشاء...';
     post({action:'admin_add_restaurant',id:document.getElementById('nid').value.trim(),name:document.getElementById('nname').value.trim()}).then(function(d){
