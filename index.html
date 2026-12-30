@@ -4,76 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>طلبات كسلا</title>
-<meta name="theme-color" content="#0e7c66">
+<meta name="theme-color" content="#1d4d3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--main:#0e7c66;--main2:#0a5e4d;--accent:#f4a300;--bg:#f4f6f5;--card:#fff;--txt:#1d2a26;--muted:#6b7a75;--line:#e3e8e6;--bad:#c62828}
+  :root{--c1:#1d4d3a;--c2:#2f6b50;--acc:#a3201b;--tint:#f3ebe0;--bg:#fbf6ee;--ink:#2b1a12;--muted:#7d6a5f;--line:#e4d6c8;--order:#1f8f4e;--bad:#c62828}
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent}
-  header{background:var(--main);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px}
-  header h1{font-size:20px;margin:0;flex:1}
-  header .back{background:none;border:0;color:#fff;font-size:24px;padding:0 4px;cursor:pointer}
-  .sub{font-size:12px;opacity:.85}
-  main{max-width:720px;margin:0 auto;padding:12px 12px 110px}
-  .search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;margin-bottom:12px;background:#fff}
-  .rest{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer;text-decoration:none;color:inherit}
-  .logo{width:64px;height:64px;border-radius:12px;background:#e8f3f0;object-fit:contain;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--main)}
-  .rest h2{margin:0 0 4px;font-size:17px}
-  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:#e8f3f0;color:var(--main2)}
+  body{margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;transition:background .3s}
+  header{background:linear-gradient(160deg,var(--c1),var(--c2));color:#fff;text-align:center;padding:26px 16px 20px;position:relative}
+  header .logo{display:block;width:130px;height:130px;object-fit:contain;margin:0 auto 8px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+  header .ph{font-size:64px;line-height:1;margin-bottom:6px}
+  header h1{margin:0;font-size:30px;font-weight:800;line-height:1.3}
+  header .en{margin-top:2px;font-family:Georgia,serif;letter-spacing:2px;font-size:14px;opacity:.9}
+  header .note{margin-top:10px;font-size:14px;background:rgba(255,255,255,.16);display:inline-block;padding:4px 14px;border-radius:20px}
+  header .note.closed{background:rgba(198,40,40,.85)}
+  header.mini{text-align:right;padding:14px 56px 14px 16px}
+  header.mini h1{font-size:20px}
+  header.mini .sub{font-size:13px;opacity:.85}
+  header .back{position:absolute;top:12px;right:10px;background:rgba(255,255,255,.18);border:0;color:#fff;font-size:22px;width:38px;height:38px;border-radius:50%;cursor:pointer;line-height:1}
+  nav.chips{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:10px 12px}
+  .chip{font-family:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--tint);color:var(--c1);border-radius:18px;padding:5px 14px;margin-left:6px;cursor:pointer}
+  .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  main{max-width:640px;margin:0 auto;padding:8px 14px 120px}
+  .search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;margin:14px 0 12px;background:#fff;font-family:inherit}
+  .rest{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);text-decoration:none;color:inherit;border-inline-start:6px solid var(--rc,var(--c1))}
+  .rest .rlogo{width:68px;height:68px;border-radius:12px;object-fit:contain;flex:none;background:var(--tint);display:flex;align-items:center;justify-content:center;font-size:30px}
+  .rest h2{margin:0 0 2px;font-size:18px;font-weight:800}
+  .tag{display:inline-block;font-size:12px;padding:1px 10px;border-radius:20px;background:#e6f4ea;color:#1b6e3c;margin-top:4px}
   .tag.closed{background:#fdeaea;color:var(--bad)}
-  .rhead{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;position:sticky;top:56px;background:var(--bg);z-index:10}
-  .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
-  .chip.on{background:var(--main);color:#fff;border-color:var(--main)}
-  .sec h3{margin:16px 4px 8px;font-size:17px;color:var(--main2)}
-  .item{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px}
-  .item .nm{font-weight:600;font-size:16px}
-  .item .ing{color:var(--muted);font-size:13px;margin-top:3px}
-  .opt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
-  .price{font-weight:600;color:var(--main2)}
-  .qty{display:flex;align-items:center;gap:6px}
-  .qty button{width:34px;height:34px;border-radius:50%;border:0;background:var(--main);color:#fff;font-size:20px;line-height:1;cursor:pointer}
-  .qty button.minus{background:#e8f3f0;color:var(--main2)}
-  .qty button.add{width:auto;height:auto;border-radius:20px;background:#fff;color:var(--main);border:1px solid var(--main);font-size:14px;padding:6px 14px}
-  .qty span{min-width:22px;text-align:center;font-weight:600}
-  .add{border:1px solid var(--main);background:#fff;color:var(--main);border-radius:20px;padding:6px 14px;font-size:14px;cursor:pointer}
-  .bar{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.08);z-index:30}
-  .bar button{width:100%;max-width:720px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;background:var(--main);color:#fff;border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:600;cursor:pointer}
+  section{margin-top:22px}
+  section h3{margin:0 0 6px;font-size:20px;font-weight:800;color:var(--acc);border-bottom:2px solid var(--acc);padding-bottom:4px}
+  .row{display:flex;align-items:center;gap:6px;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:16px}
+  .row .name{flex:0 1 auto}
+  .row .dots{flex:1 1 auto;border-bottom:2px dotted var(--line);transform:translateY(4px);min-width:14px}
+  .row .price{flex:0 0 auto;font-weight:800;color:var(--c1);white-space:nowrap}
+  .item{padding:10px 2px 4px;border-bottom:1px dashed var(--line)}
+  .item .nm{font-size:16px;font-weight:700}
+  .item .ing{color:var(--muted);font-size:13px;margin-top:1px}
+  .item .row{border-bottom:0;padding:5px 10px 5px 2px}
+  .item .row .name{color:var(--muted);font-size:15px}
+  .qty{flex:none;display:flex;align-items:center;gap:6px;margin-inline-start:6px}
+  .qty button{width:32px;height:32px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:20px;line-height:1;cursor:pointer;font-family:inherit}
+  .qty button.minus{background:var(--tint);color:var(--acc)}
+  .qty button.add{width:auto;height:auto;border-radius:18px;background:#fff;color:var(--acc);border:1px solid var(--acc);font-size:13px;font-weight:700;padding:3px 12px}
+  .qty span{min-width:20px;text-align:center;font-weight:800}
+  .bar{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.08);z-index:30}
+  .bar button{width:100%;max-width:616px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;background:var(--order);color:#fff;border:0;border-radius:14px;padding:13px 16px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
   .bar button:disabled{opacity:.5}
-  .panel{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
-  .panel h3{margin:0 0 10px;font-size:16px}
+  .panel{background:#fff;border-radius:14px;padding:14px;margin:14px 0}
+  .panel h3{margin:0 0 10px;font-size:18px;font-weight:800;color:var(--acc)}
   label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
-  input[type=text],input[type=tel],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;font-family:inherit}
+  input[type=text],input[type=tel],select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;font-family:inherit;color:var(--ink)}
   textarea{min-height:70px;resize:vertical}
-  .row{display:flex;justify-content:space-between;padding:6px 0}
-  .row.total{font-weight:700;font-size:17px;border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+  .sum{display:flex;justify-content:space-between;padding:6px 0}
+  .sum.total{font-weight:800;font-size:18px;border-top:1px solid var(--line);margin-top:6px;padding-top:10px;color:var(--c1)}
   .pay{display:flex;gap:10px}
-  .pay label{flex:1;margin:0;border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--txt);cursor:pointer}
+  .pay label{flex:1;margin:0;border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--ink);cursor:pointer;font-weight:700}
   .pay input{display:none}
-  .pay label.on{border-color:var(--main);background:#e8f3f0}
-  .bank{background:#fffaf0;border:1px solid #f3dca8;border-radius:12px;padding:12px;margin-top:10px;font-size:15px;line-height:1.8}
-  .copy{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:3px 10px;margin-inline-start:6px;cursor:pointer}
-  .check{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--txt)}
+  .pay label.on{border-color:var(--acc);background:var(--tint)}
+  .bank{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;font-size:15px;line-height:1.9}
+  .copy{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:2px 10px;margin-inline-start:6px;cursor:pointer;font-family:inherit}
+  .check{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink)}
   .check input{width:20px;height:20px}
   .err{color:var(--bad);font-size:14px;margin-top:8px;min-height:18px}
   .ok{text-align:center;padding:24px 12px}
   .ok .big{font-size:52px}
-  .wa{display:block;width:100%;background:#1faa53;color:#fff;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:700;text-decoration:none;margin:16px 0;cursor:pointer}
+  .wa{display:block;width:100%;background:#1faa53;color:#fff;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;text-decoration:none;margin:16px 0}
   .muted{color:var(--muted);font-size:14px}
-  .center{text-align:center;padding:30px 10px;color:var(--muted)}
+  .center{text-align:center;padding:40px 10px;color:var(--muted)}
   .preview{max-width:160px;max-height:160px;border-radius:8px;margin-top:8px;display:block}
   .cartline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
   .cartline:last-child{border-bottom:0}
-  footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin:28px 0 10px}
 </style>
 </head>
 <body>
-<header>
-  <button class="back" id="back" hidden aria-label="رجوع">→</button>
-  <div style="flex:1">
-    <h1 id="title">طلبات كسلا</h1>
-    <div class="sub" id="subtitle">Talabat Kassala · اطلب من مطاعم كسلا</div>
-  </div>
-</header>
+<header id="hdr"></header>
 <main id="app"><div class="center">جاري التحميل...</div></main>
 <div class="bar" id="bar" hidden><button id="barBtn"></button></div>
 
@@ -108,15 +115,68 @@ function cartItems(){
 function subtotal(){return cartItems().reduce(function(s,c){return s+c.m.price*c.qty;},0);}
 function count(){return cartItems().reduce(function(s,c){return s+c.qty;},0);}
 
-function setHeader(title,sub,back){
-  document.getElementById('title').textContent=title;
-  document.getElementById('subtitle').textContent=sub||'';
-  document.getElementById('back').hidden=!back;
-  document.title=title==='طلبات كسلا'?'طلبات كسلا':title+' | طلبات كسلا';
-}
-document.getElementById('back').onclick=function(){
+/* ---------- header ---------- */
+var hdr=document.getElementById('hdr');
+function backBtn(){return '<button class="back" id="back" aria-label="رجوع">→</button>';}
+function bindBack(){var b=document.getElementById('back');if(b)b.onclick=function(){
   if(location.hash.indexOf('/checkout')>0){location.hash='#/r/'+state.rest.id;}else{location.hash='#/';}
-};
+};}
+function heroHome(){
+  hdr.className='';
+  hdr.innerHTML='<div class="ph">🍽</div><h1>طلبات كسلا</h1><div class="en">TALABAT KASSALA</div><div class="note">اطلب من مطاعم كسلا</div>';
+  document.title='طلبات كسلا';
+}
+function heroRest(R){
+  hdr.className='';
+  hdr.innerHTML=backBtn()+(R.logo?'<img class="logo" src="'+esc(R.logo)+'" alt="">':'<div class="ph">🍽</div>')+
+    '<h1>'+esc(R.name)+'</h1>'+(R.note?'<div class="note">'+esc(R.note)+'</div>':'')+
+    (R.open?'':'<div class="note closed">مغلق الآن</div>');
+  bindBack();document.title=R.name+' | طلبات كسلا';
+}
+function heroMini(title,sub,back){
+  hdr.className='mini';
+  hdr.innerHTML=(back?backBtn():'')+'<h1>'+esc(title)+'</h1><div class="sub">'+esc(sub||'')+'</div>';
+  bindBack();document.title=title+' | طلبات كسلا';
+}
+
+/* ---------- colours from the restaurant logo ---------- */
+var BASE={c1:'#1d4d3a',c2:'#2f6b50',acc:'#a3201b',tint:'#f3ebe0',bg:'#fbf6ee',line:'#e4d6c8'};
+function hsl(h,s,l){return 'hsl('+Math.round(h)+','+Math.round(s*100)+'%,'+Math.round(l*100)+'%)';}
+function toHsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0;
+  if(mx!==mn){var d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return [h,s,l];}
+function hexHsl(x){var m=String(x||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;var n=parseInt(m[1],16);return toHsl(n>>16,(n>>8)&255,n&255);}
+function themeFrom(p,a){
+  var s=Math.min(Math.max(p[1],.25),.7);a=a||p;var as=Math.max(a[1],.5);
+  return {c1:hsl(p[0],s,.2),c2:hsl(p[0],s,.33),acc:hsl(a[0],Math.min(as,.8),.38),tint:hsl(p[0],.35,.92),bg:hsl(p[0],.4,.97),line:hsl(p[0],.25,.85)};
+}
+function applyTheme(t){t=t||BASE;var r=document.documentElement.style;Object.keys(t).forEach(function(k){r.setProperty('--'+k,t[k]);});
+  var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.c1;}
+function logoTheme(url){
+  return new Promise(function(res){
+    if(!url)return res(null);
+    var ck='tk_th_'+url;try{var c=localStorage.getItem(ck);if(c)return res(JSON.parse(c));}catch(e){}
+    var img=new Image();img.crossOrigin='anonymous';
+    img.onload=function(){try{
+      var n=64,cv=document.createElement('canvas');cv.width=n;cv.height=n;var g=cv.getContext('2d');g.drawImage(img,0,0,n,n);
+      var d=g.getImageData(0,0,n,n).data,bk={};
+      for(var i=0;i<d.length;i+=4){if(d[i+3]<128)continue;var q=toHsl(d[i],d[i+1],d[i+2]);if(q[2]>.9||q[2]<.07)continue;
+        var k=(d[i]>>5)+'_'+(d[i+1]>>5)+'_'+(d[i+2]>>5);var e=bk[k]||(bk[k]={n:0,r:0,g:0,b:0});e.n++;e.r+=d[i];e.g+=d[i+1];e.b+=d[i+2];}
+      var list=Object.keys(bk).map(function(k){var e=bk[k],c=toHsl(e.r/e.n,e.g/e.n,e.b/e.n);return {c:c,score:e.n*(.25+c[1])};})
+        .sort(function(x,y){return y.score-x.score;});
+      if(!list.length)return res(null);
+      var p=list[0].c,a=null;
+      for(var j=1;j<Math.min(list.length,10);j++){var c=list[j].c,dh=Math.abs(c[0]-p[0]);dh=Math.min(dh,360-dh);if(dh>35&&c[1]>.35){a=c;break;}}
+      if(!a&&p[1]>.35)a=p;
+      var t=themeFrom(p,a);try{localStorage.setItem(ck,JSON.stringify(t));}catch(e){}res(t);
+    }catch(e){res(null);}};
+    img.onerror=function(){res(null);};img.src=url;
+  });
+}
+function themeForRest(R){
+  var p=hexHsl(R.color),a=hexHsl(R.color2);
+  if(p)return Promise.resolve(themeFrom(p,a||p));
+  return logoTheme(R.logo);
+}
 
 function bar(text,total,fn,disabled){
   var b=document.getElementById('bar'),btn=document.getElementById('barBtn');
@@ -128,19 +188,22 @@ function bar(text,total,fn,disabled){
 
 /* ---------- restaurants list ---------- */
 function showList(){
-  setHeader('طلبات كسلا','Talabat Kassala · اطلب من مطاعم كسلا',false);
+  heroHome();applyTheme(BASE);var oldn=document.querySelector('nav.chips');if(oldn)oldn.remove();
   bar(null);
   var render=function(){
     var list=state.list||[];
     var h='<input class="search" id="q" placeholder="ابحث عن مطعم">';
     if(!list.length)h+='<div class="center">لا توجد مطاعم بعد</div>';
     list.forEach(function(r){
-      h+='<a class="rest" data-name="'+esc(r.name)+'" href="#/r/'+esc(r.id)+'">'+
-        (r.logo?'<img class="logo" src="'+esc(r.logo)+'" alt="">':'<div class="logo">🍽</div>')+
+      h+='<a class="rest" data-id="'+esc(r.id)+'" data-name="'+esc(r.name)+'" href="#/r/'+esc(r.id)+'">'+
+        (r.logo?'<img class="rlogo" src="'+esc(r.logo)+'" alt="">':'<div class="rlogo">🍽</div>')+
         '<div><h2>'+esc(r.name)+'</h2>'+(r.note?'<div class="muted">'+esc(r.note)+'</div>':'')+
         '<span class="tag'+(r.open?'':' closed')+'">'+(r.open?'يستقبل الطلبات':'مغلق الآن')+'</span></div></a>';
     });
     app.innerHTML=h+'<footer>طلبات كسلا</footer>';
+    list.forEach(function(r){themeForRest(r).then(function(t){
+      var a=document.querySelector('.rest[data-id="'+r.id+'"]');if(a&&t)a.style.setProperty('--rc',t.acc);
+    });});
     document.getElementById('q').oninput=function(){
       var v=this.value.trim();
       document.querySelectorAll('.rest').forEach(function(a){a.style.display=!v||a.getAttribute('data-name').indexOf(v)>=0?'':'none';});
@@ -174,38 +237,37 @@ function showRestaurant(id){
   bar(null);
   var draw=function(){
     var R=state.rest;loadCart();
-    setHeader(R.name,R.open?'يستقبل الطلبات':'مغلق الآن',true);
+    heroRest(R);
+    themeForRest(R).then(function(t){if(state.rest&&state.rest.id===R.id)applyTheme(t);});
     var secs=[],by={};
     R.menu.forEach(function(m){if(!by[m.section]){by[m.section]=[];secs.push(m.section);}by[m.section].push(m);});
-    var h='<div class="rhead">'+(R.logo?'<img class="logo" src="'+esc(R.logo)+'" alt="">':'<div class="logo">🍽</div>')+
-      '<div><div class="nm" style="font-weight:700;font-size:18px">'+esc(R.name)+'</div>'+
-      (R.note?'<div class="muted">'+esc(R.note)+'</div>':'')+
-      '<div class="muted">الأسعار بال'+esc(R.currency)+'</div></div></div>';
+    var nav='<nav class="chips">'+secs.map(function(s,i){return '<button class="chip'+(i?'':' on')+'" data-s="'+i+'">'+esc(s.replace(/^قائمة\s+/,''))+'</button>';}).join('')+'</nav>';
+    var h='';
     if(!R.open)h+='<div class="panel" style="color:var(--bad)">المطعم لا يستقبل طلبات الآن، يمكنك تصفح القائمة.</div>';
-    h+='<div class="chips">'+secs.map(function(s,i){return '<button class="chip'+(i?'':' on')+'" data-s="'+i+'">'+esc(s)+'</button>';}).join('')+'</div>';
+    var row=function(label,m){return '<div class="row"><span class="name">'+esc(label)+'</span><span class="dots"></span>'+
+      '<span class="price">'+esc(money(m.price))+'</span><div class="qty" data-k="'+esc(key(m))+'"></div></div>';};
     secs.forEach(function(s,i){
-      h+='<div class="sec" id="sec'+i+'"><h3>'+esc(s)+'</h3>';
-      // group sizes of the same item
+      h+='<section id="sec'+i+'"><h3>'+esc(s)+'</h3>';
       var groups=[];
       by[s].forEach(function(m){
         var g=groups[groups.length-1];
         if(g&&g.item===m.item&&g.ingredients===m.ingredients)g.opts.push(m);else groups.push({item:m.item,ingredients:m.ingredients,opts:[m]});
       });
       groups.forEach(function(g){
+        if(g.opts.length===1&&!g.opts[0].size&&!g.ingredients){h+=row(g.item,g.opts[0]);return;}
         h+='<div class="item"><div class="nm">'+esc(g.item)+'</div>'+(g.ingredients?'<div class="ing">'+esc(g.ingredients)+'</div>':'');
-        g.opts.forEach(function(m){
-          h+='<div class="opt"><div>'+(m.size?esc(m.size)+' · ':'')+'<span class="price">'+esc(money(m.price))+'</span></div>'+
-            '<div class="qty" data-k="'+esc(key(m))+'"></div></div>';
-        });
+        g.opts.forEach(function(m){h+=row(m.size||'السعر',m);});
         h+='</div>';
       });
-      h+='</div>';
+      h+='</section>';
     });
     if(!R.menu.length)h+='<div class="center">القائمة غير متوفرة حاليا</div>';
-    app.innerHTML=h+'<footer>طلبات كسلا</footer>';
+    app.innerHTML=h+'<footer>الأسعار بال'+esc(R.currency)+' · طلبات كسلا</footer>';
+    var old=document.querySelector('nav.chips');if(old)old.remove();
+    app.insertAdjacentHTML('beforebegin',nav);
     document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){
       document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on');});c.classList.add('on');
-      var el=document.getElementById('sec'+c.getAttribute('data-s'));window.scrollTo({top:el.offsetTop-110,behavior:'smooth'});
+      var el=document.getElementById('sec'+c.getAttribute('data-s'));window.scrollTo({top:el.offsetTop-60,behavior:'smooth'});
     };});
     document.querySelectorAll('.qty').forEach(drawQty);
     updateBar();
@@ -250,7 +312,8 @@ function showCheckout(id){
 
 function drawCheckout(){
   var R=state.rest;loadCart();
-  setHeader('إتمام الطلب',R.name,true);
+  heroMini('إتمام الطلب',R.name,true);var oldn=document.querySelector('nav.chips');if(oldn)oldn.remove();
+  themeForRest(R).then(function(t){if(state.rest&&state.rest.id===R.id)applyTheme(t);});
   var items=cartItems();
   if(!items.length){location.hash='#/r/'+R.id;return;}
   var saved={};try{saved=JSON.parse(localStorage.getItem(CUST_KEY)||'{}');}catch(e){}
@@ -291,9 +354,9 @@ function drawCheckout(){
   if(!payCod&&!payBank)h+='<div class="err">لا توجد طريقة دفع متاحة لهذا المطعم.</div>';
   h+='</div>';
 
-  h+='<div class="panel"><div class="row"><span>المجموع</span><span id="sub"></span></div>'+
-    '<div class="row"><span>التوصيل</span><span id="del">اختر الحي</span></div>'+
-    '<div class="row total"><span>الإجمالي</span><span id="tot"></span></div>'+
+  h+='<div class="panel"><div class="sum"><span>المجموع</span><span id="sub"></span></div>'+
+    '<div class="sum"><span>التوصيل</span><span id="del">اختر الحي</span></div>'+
+    '<div class="sum total"><span>الإجمالي</span><span id="tot"></span></div>'+
     (R.minOrder?'<div class="muted">الحد الأدنى للطلب '+esc(money(R.minOrder))+'</div>':'')+
     '<div class="err" id="err"></div></div>';
   app.innerHTML=h;
@@ -385,7 +448,7 @@ function shrink(file){
 }
 
 function showDone(d){
-  bar(null);setHeader('تم استلام طلبك',state.rest.name,false);
+  bar(null);heroMini('تم استلام طلبك',state.rest.name,false);
   var wa='https://wa.me/'+d.whatsapp+'?text='+encodeURIComponent(d.text);
   app.innerHTML='<div class="panel ok"><div class="big">✅</div><h2>رقم طلبك '+esc(d.orderNo)+'</h2>'+
     '<p>الخطوة الأخيرة: اضغط الزر وأرسل الرسالة للمطعم في واتساب ليبدأ تجهيز طلبك.</p>'+
