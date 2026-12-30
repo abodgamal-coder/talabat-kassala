@@ -70,6 +70,12 @@
   .err{color:var(--bad);font-size:14px;margin-top:8px;min-height:18px}
   .ok{text-align:center;padding:24px 12px}
   .ok .big{font-size:52px}
+  .trk{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;margin:6px 0;background:#f4f4f4;opacity:.55}
+  .trk span{font-size:24px}
+  .trk.done{opacity:1;background:var(--tint)}
+  .trk.now{outline:2px solid var(--c1)}
+  .trk.cancel{opacity:1;background:#ffe1df}
+  .trklink{display:block;padding:8px 0;color:var(--c1);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
   .wa{display:block;width:100%;background:#1faa53;color:#fff;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;text-decoration:none;margin:16px 0}
   .muted{color:var(--muted);font-size:14px}
   .center{text-align:center;padding:40px 10px;color:var(--muted)}
@@ -193,6 +199,8 @@ function showList(){
   var render=function(){
     var list=state.list||[];
     var h='<input class="search" id="q" placeholder="ابحث عن مطعم">';
+    var rec=savedOrders().filter(function(x){return Date.now()-x.at<86400000;});
+    if(rec.length)h='<div class="panel"><h3>طلباتك اليوم</h3>'+rec.map(function(x){return '<a class="trklink" href="#/track/'+encodeURIComponent(x.no)+'">تتبع الطلب '+esc(x.no)+' · '+esc(x.name)+'</a>';}).join('')+'</div>'+h;
     if(!list.length)h+='<div class="center">لا توجد مطاعم بعد</div>';
     list.forEach(function(r){
       h+='<a class="rest" data-id="'+esc(r.id)+'" data-name="'+esc(r.name)+'" href="#/r/'+esc(r.id)+'">'+
@@ -454,18 +462,43 @@ function shrink(file){
   });
 }
 
+function savedOrders(){var a=[];try{a=JSON.parse(localStorage.getItem('tk_track')||'[]');}catch(e){}return Array.isArray(a)?a:[];}
+function saveOrder(o){var a=savedOrders().filter(function(x){return x.no!==o.no;});a.unshift(o);try{localStorage.setItem('tk_track',JSON.stringify(a.slice(0,10)));}catch(e){}}
+var TRACK_STEPS=[['جديد','تم إرسال الطلب','📨'],['مؤكد','المطعم أكد الطلب','👨‍🍳'],['قيد التوصيل','الطلب في الطريق إليك','🛵'],['تم التوصيل','تم التوصيل، بالهناء والشفاء','✅']];
+var trackTimer=null;
 function showDone(d){
-  bar(null);heroMini('تم استلام طلبك',state.rest.name,false);
-  app.innerHTML='<div class="panel ok"><div class="big">✅</div><h2>رقم طلبك '+esc(d.orderNo)+'</h2>'+
-    '<p>تم إرسال طلبك إلى المطعم، وسيتواصل معك على رقمك لتأكيد الطلب والتوصيل.</p>'+
-    '<p class="muted">الإجمالي '+esc((Math.round(d.total*100)/100).toLocaleString('en-US')+' '+d.currency)+'</p>'+
-    '<a href="#/" class="muted">العودة إلى المطاعم</a></div>';
+  if(d.track)saveOrder({no:d.orderNo,t:d.track,rid:state.rest.id,name:state.rest.name,total:d.total,cur:d.currency,at:Date.now()});
+  location.hash='#/track/'+encodeURIComponent(d.orderNo);
+}
+function showTrack(no){
+  var o=savedOrders().filter(function(x){return x.no===no;})[0];
+  bar(null);heroMini('تتبع طلبك',o?o.name:'طلبات كسلا',false);
+  if(!o){app.innerHTML='<div class="panel ok"><p>لم نجد هذا الطلب على هذا الجهاز.</p><a href="#/" class="muted">العودة إلى المطاعم</a></div>';return;}
+  var draw=function(status){
+    var idx=-1;TRACK_STEPS.forEach(function(st,i){if(st[0]===status)idx=i;});
+    var h='<div class="panel"><h3>رقم طلبك '+esc(o.no)+'</h3>';
+    if(status==='ملغي'){h+='<div class="trk cancel"><span>❌</span><b>تم إلغاء الطلب</b></div><p class="muted">يمكنك الطلب مرة أخرى في أي وقت.</p>';}
+    else{h+=TRACK_STEPS.map(function(st,i){return '<div class="trk'+(i<=idx?' done':'')+(i===idx?' now':'')+'"><span>'+st[2]+'</span><b>'+esc(st[1])+'</b></div>';}).join('');}
+    h+='<p class="muted">الإجمالي '+esc((Math.round((o.total||0)*100)/100).toLocaleString('en-US')+' '+(o.cur||''))+(status&&status!=='تم التوصيل'&&status!=='ملغي'?' · تتحدث الحالة تلقائيًا':'')+'</p>'+
+      '<a href="#/" class="muted">العودة إلى المطاعم</a></div>';
+    app.innerHTML=h;
+  };
+  draw('جديد');
+  var poll=function(){
+    apiGet({action:'track',no:o.no,t:o.t}).then(function(d){
+      if(!d.ok)return;draw(d.order.status);
+      if(d.order.status==='تم التوصيل'||d.order.status==='ملغي'){clearInterval(trackTimer);trackTimer=null;}
+    }).catch(function(){});
+  };
+  poll();trackTimer=setInterval(poll,20000);
 }
 
 /* ---------- router ---------- */
 function route(){
   window.scrollTo(0,0);
+  if(trackTimer){clearInterval(trackTimer);trackTimer=null;}
   var h=location.hash.replace(/^#\/?/,'').split('/');
+  if(h[0]==='track'&&h[1])return showTrack(decodeURIComponent(h[1]));
   if(h[0]==='r'&&h[1]&&h[2]==='checkout')return showCheckout(decodeURIComponent(h[1]));
   if(h[0]==='r'&&h[1])return showRestaurant(decodeURIComponent(h[1]));
   showList();

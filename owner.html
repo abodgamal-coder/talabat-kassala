@@ -54,12 +54,21 @@
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 14px}
   .savebar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px;display:flex;gap:10px;align-items:center;border-radius:12px 12px 0 0;margin-top:10px}
   .scroll{overflow-x:auto}
+  tbody[hidden]{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-family:inherit;font-size:13px;cursor:pointer}
+  .chips button.on{background:var(--c1);color:#fff;border-color:var(--c1)}
+  tr.gh td{padding:12px 4px 6px;border-bottom:2px solid var(--line);font-size:15px}
+  tr.gh .gadd{padding:4px 10px;font-size:13px;margin-inline-start:8px}
   @media(max-width:640px){ .hide-sm{display:none}
     table.cards thead{display:none}
     table.cards,table.cards tbody{display:block}
+    table.cards tbody[hidden]{display:none}
     table.cards tr{display:grid;grid-template-columns:1fr 1fr 64px 36px;gap:6px 8px;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;background:#fff}
     table.cards td{padding:0;width:auto}
     table.cards td.full{grid-column:1/-1}
+    table.cards tr.gh{display:block;border:0;background:none;padding:10px 0 4px;margin:0}
+    table.cards tr.gh td{display:block;border:0;padding:0}
     table.cards td.span2{grid-column:span 2}
     table.cards td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
     table.cards td.w-chk{text-align:center}
@@ -253,7 +262,9 @@ function bindSave(collect){
   pane.addEventListener('change',function(){st.dirty=true;});
   document.getElementById('save').onclick=function(){
     var b=this;b.disabled=true;document.getElementById('serr').textContent='';document.getElementById('smsg').textContent='جاري الحفظ...';
-    var body=collect();body.action='owner_save';
+    var body=collect();
+    if(body.error){b.disabled=false;document.getElementById('smsg').textContent='';document.getElementById('serr').textContent=body.error;return;}
+    body.action='owner_save';
     post(body).then(function(d){
       b.disabled=false;
       if(!d.ok){document.getElementById('smsg').textContent='';document.getElementById('serr').textContent=d.error;return;}
@@ -269,17 +280,37 @@ function menuRow(m){
 }
 function drawMenu(){
   var pane=document.getElementById('pane');
+  var groups=[],gi={};
+  st.cfg.menu.forEach(function(m){var k=m.section||'أخرى';if(!(k in gi)){gi[k]=groups.length;groups.push({name:k,items:[]});}groups[gi[k]].items.push(m);});
+  var grp=function(g){return '<tbody class="grp" data-sec="'+esc(g.name)+'"><tr class="gh"><td colspan="7"><b>'+esc(g.name)+'</b> <span class="muted">('+g.items.length+')</span>'+
+    '<button class="btn light gadd" type="button">+ صنف في هذا القسم</button></td></tr>'+g.items.map(menuRow).join('')+'</tbody>';};
   pane.innerHTML='<div class="card"><h3 style="margin-top:0">القائمة والأسعار</h3><p class="muted">الأسعار بالألف جنيه. الصنف بدون سعر أو غير متوفر لا يظهر للعملاء. لأحجام نفس الصنف اكتب الصنف في عدة صفوف بأحجام مختلفة.</p>'+
-    '<div class="scroll"><table class="cards"><thead><tr><th>القسم</th><th>الصنف</th><th>المكونات</th><th>الحجم</th><th>السعر</th><th>متوفر</th><th></th></tr></thead><tbody id="mbody">'+
-    st.cfg.menu.map(menuRow).join('')+'</tbody></table></div><div style="margin-top:8px"><button class="btn light" id="madd">+ إضافة صنف</button></div>'+saveBar()+'</div>';
-  var body=document.getElementById('mbody');
-  body.addEventListener('click',function(e){if(e.target.closest('td.del button')){e.target.closest('tr').remove();st.dirty=true;}});
-  document.getElementById('madd').onclick=function(){
-    var last=body.querySelector('tr:last-child .m-sec');
-    body.insertAdjacentHTML('beforeend',menuRow({section:last?last.value:'',item:'',ingredients:'',size:'',price:'',available:true}));
-    body.querySelector('tr:last-child .m-item').focus();st.dirty=true;
+    '<div class="chips" id="mfil"></div>'+
+    '<div class="scroll"><table class="cards" id="mtab"><thead><tr><th>القسم</th><th>الصنف</th><th>المكونات</th><th>الحجم</th><th>السعر</th><th>متوفر</th><th></th></tr></thead>'+
+    groups.map(grp).join('')+'</table></div><div style="margin-top:8px"><button class="btn light" id="madd">+ قسم جديد</button></div>'+saveBar()+'</div>';
+  var tab=document.getElementById('mtab'),fil=document.getElementById('mfil');
+  var drawChips=function(){
+    var names=[].map.call(tab.querySelectorAll('tbody.grp'),function(t){return t.getAttribute('data-sec');});
+    if(names.indexOf(st.msec)<0)st.msec='';
+    fil.innerHTML=['<button data-s=""'+(st.msec?'':' class="on"')+'>الكل</button>'].concat(names.map(function(n){return '<button data-s="'+esc(n)+'"'+(st.msec===n?' class="on"':'')+'>'+esc(n)+'</button>';})).join('');
+    [].forEach.call(tab.querySelectorAll('tbody.grp'),function(t){t.hidden=!!st.msec&&t.getAttribute('data-sec')!==st.msec;});
   };
-  bindSave(function(){return{menu:[].map.call(body.querySelectorAll('tr'),function(tr){var q=function(c){return tr.querySelector(c);};
+  fil.addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(b){st.msec=b.getAttribute('data-s');drawChips();}});
+  tab.addEventListener('click',function(e){
+    if(e.target.closest('td.del button')){e.target.closest('tr').remove();st.dirty=true;return;}
+    var ga=e.target.closest('.gadd');
+    if(ga){var t=ga.closest('tbody');t.insertAdjacentHTML('beforeend',menuRow({section:t.getAttribute('data-sec'),item:'',ingredients:'',size:'',price:'',available:true}));
+      t.querySelector('tr:last-child .m-item').focus();st.dirty=true;}
+  });
+  document.getElementById('madd').onclick=function(){
+    var name=(prompt('اسم القسم الجديد')||'').trim();if(!name)return;
+    var t=[].filter.call(tab.querySelectorAll('tbody.grp'),function(x){return x.getAttribute('data-sec')===name;})[0];
+    if(!t){tab.insertAdjacentHTML('beforeend',grp({name:name,items:[]}));t=tab.querySelector('tbody.grp:last-of-type');}
+    t.insertAdjacentHTML('beforeend',menuRow({section:name,item:'',ingredients:'',size:'',price:'',available:true}));
+    st.msec=name;drawChips();t.querySelector('tr:last-child .m-item').focus();st.dirty=true;
+  };
+  drawChips();
+  bindSave(function(){return{menu:[].map.call(tab.querySelectorAll('tbody.grp tr:not(.gh)'),function(tr){var q=function(c){return tr.querySelector(c);};
     return{section:q('.m-sec').value,item:q('.m-item').value,ingredients:q('.m-ing').value,size:q('.m-size').value,price:q('.m-price').value.trim(),available:q('.m-av').checked};})};});
 }
 function delRow(d){
@@ -308,6 +339,11 @@ function drawSettings(){
   var h='<div class="card"><h3 style="margin-top:0">الإعدادات</h3><div class="grid2">';
   st.cfg.fields.forEach(function(f){
     var v=s[f.key]||'';
+    if(f.key==='cod'||f.key==='bankak')return;
+    if(f.key==='open'){
+      var c=s.cod!=='لا',bk=s.bankak!=='لا',pv=c&&bk?'both':(bk?'bankak':'cash');
+      h+='<div><label>طرق الدفع التي تقبلها</label><select data-pay="1">'+[['cash','كاش عند الاستلام فقط'],['bankak','بنكك فقط'],['both','كاش وبنكك']].map(function(o){return '<option value="'+o[0]+'"'+(pv===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
+    }
     if(YESNO[f.key]){
       h+='<div><label>'+esc(f.label.replace(/\s*\(نعم\/لا\)/,''))+'</label><select data-k="'+f.key+'"><option'+(v!=='لا'?' selected':'')+'>نعم</option><option'+(v==='لا'?' selected':'')+'>لا</option></select></div>';
     }else if(f.key==='color'||f.key==='color2'){
@@ -321,7 +357,10 @@ function drawSettings(){
   h+='</div><p class="muted">أرقام الهاتف لا تظهر للعملاء. رابط الشعار يجب أن يكون رابط صورة يبدأ بـ https.</p>'+saveBar()+'</div>';
   pane.innerHTML=h;
   pane.querySelectorAll('input[type=color]').forEach(function(c){c.oninput=function(){pane.querySelector('input[data-k="'+c.getAttribute('data-c')+'"]').value=c.value;st.dirty=true;};});
-  bindSave(function(){var o={};pane.querySelectorAll('[data-k]').forEach(function(el){o[el.getAttribute('data-k')]=el.value.trim();});return{settings:o};});
+  bindSave(function(){var o={};pane.querySelectorAll('[data-k]').forEach(function(el){o[el.getAttribute('data-k')]=el.value.trim();});
+    var pv=pane.querySelector('[data-pay]').value;o.cod=pv==='bankak'?'لا':'نعم';o.bankak=pv==='cash'?'لا':'نعم';
+    if(o.bankak==='نعم'&&!o.bankAccount)return{error:'اكتب رقم حساب بنكك قبل اختيار الدفع عبر بنكك'};
+    return{settings:o};});
 }
 
 window.addEventListener('beforeunload',function(e){if(st.dirty){e.preventDefault();e.returnValue='';}});
