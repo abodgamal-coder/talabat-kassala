@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة | طلبات كسلا</title>
+<style>
+  :root{--main:#0e7c66;--main2:#0a5e4d;--bg:#f4f6f5;--line:#e3e8e6;--muted:#6b7a75;--bad:#c62828}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:#1d2a26}
+  header{background:var(--main);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+  header h1{margin:0;font-size:19px;flex:1}
+  header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+  main{max-width:1100px;margin:0 auto;padding:12px}
+  .login{max-width:360px;margin:60px auto;background:#fff;border-radius:14px;padding:20px}
+  input,select{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:#fff}
+  .login input{width:100%;margin:10px 0}
+  .btn{background:var(--main);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .stat{background:#fff;border-radius:12px;padding:10px 14px;min-width:120px}
+  .stat b{display:block;font-size:20px;color:var(--main2)}
+  .order{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;border-inline-start:5px solid var(--main)}
+  .order.s-ملغي{border-color:#aaa;opacity:.7}
+  .order.s-جديد{border-color:#f4a300}
+  .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+  .no{font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  pre{white-space:pre-wrap;font-family:inherit;margin:8px 0;background:#f7f9f8;border-radius:8px;padding:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 12px;font-size:14px}
+  a{color:var(--main2)}
+  .err{color:var(--bad);min-height:18px}
+</style>
+</head>
+<body>
+<header><h1>طلبات كسلا · لوحة الإدارة</h1><button id="refresh" hidden>تحديث</button><button id="logout" hidden>خروج</button></header>
+<main id="app"></main>
+<script>
+// Same Apps Script web app URL as the customer page
+var API = 'https://script.google.com/macros/s/AKfycbzGezVruFyOa-YpZL7qKaPyhHaZz-iq9rx9Vi8ghChYGpTHBi0zWiKO4sskzclQsSohDg/exec';
+var app=document.getElementById('app'),data=null,pw=sessionStorage.getItem('tk_admin')||'';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function post(b){b.password=pw;return fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
+function n(x){return (Math.round((x||0)*100)/100).toLocaleString('en-US');}
+function safeUrl(u){return /^https:\/\/drive\.google\.com\//.test(u)?u:'';}
+
+function login(msg){
+  document.getElementById('refresh').hidden=true;document.getElementById('logout').hidden=true;
+  app.innerHTML='<div class="login"><h3>دخول المدير</h3><input type="password" id="pw" placeholder="كلمة المرور" autocomplete="current-password"><button class="btn" id="go">دخول</button><div class="err" id="err">'+esc(msg||'')+'</div></div>';
+  var go=function(){pw=document.getElementById('pw').value;load(true);};
+  document.getElementById('go').onclick=go;
+  document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')go();};
+}
+function load(first){
+  if(!pw)return login();
+  if(first)app.innerHTML='<p class="muted">جاري التحميل...</p>';
+  post({action:'admin_orders'}).then(function(d){
+    if(!d.ok){sessionStorage.removeItem('tk_admin');pw='';return login(d.error);}
+    sessionStorage.setItem('tk_admin',pw);data=d;
+    document.getElementById('refresh').hidden=false;document.getElementById('logout').hidden=false;
+    draw();
+  }).catch(function(){login('تعذر الاتصال');});
+}
+var f={r:'',s:'',d:'',q:''};
+function draw(){
+  var today=new Date().toISOString().slice(0,10);
+  var h='<div class="filters"><select id="fr"><option value="">كل المطاعم</option>'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'"'+(f.r===r.id?' selected':'')+'>'+esc(r.name)+'</option>';}).join('')+'</select>'+
+    '<select id="fs"><option value="">كل الحالات</option>'+data.statuses.map(function(s){return '<option'+(f.s===s?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>'+
+    '<input type="date" id="fd" value="'+esc(f.d)+'"><input id="fq" placeholder="بحث بالاسم أو الهاتف أو رقم الطلب" value="'+esc(f.q)+'"></div>';
+  var list=data.orders.filter(function(o){
+    if(f.r&&o.rid!==f.r)return false;if(f.s&&o.status!==f.s)return false;
+    if(f.d&&localDay(o.date)!==f.d)return false;
+    if(f.q&&(o.no+' '+o.name+' '+o.phone).indexOf(f.q)<0)return false;return true;
+  });
+  var tot=list.filter(function(o){return o.status!=='ملغي';}).reduce(function(s,o){return s+o.total;},0);
+  var newc=list.filter(function(o){return o.status==='جديد';}).length;
+  h+='<div class="stats"><div class="stat">الطلبات<b>'+list.length+'</b></div><div class="stat">جديدة<b>'+newc+'</b></div><div class="stat">قيمة الطلبات (بدون الملغي)<b>'+n(tot)+'</b></div></div>';
+  h+='<details class="order" style="border-color:#888"><summary><b>إضافة مطعم جديد</b></summary>'+
+    '<p class="muted">ينشئ شيت جديد للمطعم في حسابك. شاركه مع صاحب المطعم (محرر)، وبعد أن يكمل الأسعار والتوصيل غيّر "ظاهر في الصفحة" إلى نعم في شيت الإدارة.</p>'+
+    '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></details>';
+  if(!list.length)h+='<p class="muted">لا توجد طلبات</p>';
+  list.forEach(function(o){
+    var rc=safeUrl(o.receipt);
+    h+='<div class="order s-'+esc(o.status)+'"><div class="top"><div><span class="no">'+esc(o.no)+'</span> · '+esc(o.restaurant)+
+      '<div class="muted">'+esc(new Date(o.date).toLocaleString('ar-EG',{timeZone:'Africa/Khartoum'}))+'</div></div>'+
+      '<select data-no="'+esc(o.no)+'">'+data.statuses.map(function(s){return '<option'+(s===o.status?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select></div>'+
+      '<div class="grid"><div>العميل: <b>'+esc(o.name)+'</b></div><div>الهاتف: <a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a></div>'+
+      '<div>المكان: '+esc(o.area)+' - '+esc(o.district)+'</div><div>العنوان: '+esc(o.address)+'</div></div>'+
+      '<pre>'+esc(o.items)+'</pre>'+
+      '<div class="grid"><div>المجموع: '+n(o.subtotal)+'</div><div>التوصيل: '+n(o.delivery)+'</div><div><b>الإجمالي: '+n(o.total)+'</b></div>'+
+      '<div>الدفع: '+esc(o.payment)+(rc?' · <a href="'+esc(rc)+'" target="_blank" rel="noopener">صورة الإشعار</a>':'')+'</div></div>'+
+      (o.notes?'<div class="muted">ملاحظات: '+esc(o.notes)+'</div>':'')+'</div>';
+  });
+  app.innerHTML=h;
+  var bind=function(id,k,ev){document.getElementById(id)[ev||'onchange']=function(){f[k]=this.value;draw();var el=document.getElementById(id);if(ev){el.focus();el.setSelectionRange(el.value.length,el.value.length);}};};
+  bind('fr','r');bind('fs','s');bind('fd','d');bind('fq','q','oninput');
+  document.getElementById('nadd').onclick=function(){
+    var b=this,e=document.getElementById('nerr');b.disabled=true;e.textContent='جاري الإنشاء...';
+    post({action:'admin_add_restaurant',id:document.getElementById('nid').value.trim(),name:document.getElementById('nname').value.trim()}).then(function(d){
+      b.disabled=false;
+      if(!d.ok){e.textContent=d.error;return;}
+      e.innerHTML='تم. افتح الشيت: <a target="_blank" rel="noopener" href="'+esc(/^https:\/\/docs\.google\.com\//.test(d.url)?d.url:'#')+'">شيت المطعم</a>';
+    }).catch(function(){b.disabled=false;e.textContent='تعذر الاتصال';});
+  };
+  document.querySelectorAll('select[data-no]').forEach(function(s){s.onchange=function(){
+    var no=s.getAttribute('data-no'),st=s.value;s.disabled=true;
+    post({action:'admin_status',orderNo:no,status:st}).then(function(d){
+      s.disabled=false;if(!d.ok){alert(d.error);return;}
+      data.orders.forEach(function(o){if(o.no===no)o.status=st;});draw();
+    }).catch(function(){s.disabled=false;alert('تعذر الحفظ');});
+  };});
+}
+function localDay(iso){var d=new Date(new Date(iso).getTime()+2*3600*1000);return d.toISOString().slice(0,10);}
+document.getElementById('refresh').onclick=function(){load(false);};
+document.getElementById('logout').onclick=function(){sessionStorage.removeItem('tk_admin');pw='';data=null;login();};
+load(true);
+setInterval(function(){var a=document.activeElement;if(data&&pw&&!(a&&/INPUT|SELECT/.test(a.tagName)))load(false);},60000);
+</script>
+</body>
+</html>
