@@ -82,6 +82,13 @@ function login(msg){
   document.getElementById('lgo').onclick=go;
   document.getElementById('lpw').onkeydown=function(e){if(e.key==='Enter')go();};
 }
+function regPush(n){
+  if(!window.TKApp||!auth)return;
+  var t='';try{t=window.TKApp.getToken()||'';}catch(e){}
+  if(!t){if(n<15)setTimeout(function(){regPush(n+1);},2000);return;}
+  if(localStorage.getItem('tk_push')===auth.id+'|'+t)return;
+  post({action:'owner_register_token',token:t}).then(function(d){if(d.ok)localStorage.setItem('tk_push',auth.id+'|'+t);});
+}
 function start(first){
   if(!auth||!auth.id){return login();}
   if(first)app.innerHTML='<p class="muted">جاري التحميل...</p>';
@@ -95,12 +102,13 @@ function start(first){
     d.orders.forEach(function(o){st.seen[o.no]=true;});
     st.orders=d.orders;
     draw();
+    regPush(0);
     clearInterval(st.timer);st.timer=setInterval(poll,15000);
   }).catch(function(){login('تعذر الاتصال، حاول مرة أخرى');});
 }
 document.getElementById('logout').onclick=function(){
   if(st.dirty&&!confirm('توجد تغييرات لم تحفظ. خروج؟'))return;
-  localStorage.removeItem('tk_owner');auth=null;clearInterval(st.timer);login();
+  localStorage.removeItem('tk_owner');localStorage.removeItem('tk_push');auth=null;clearInterval(st.timer);login();
 };
 
 /* ---------- new-order alerts ---------- */
