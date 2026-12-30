@@ -58,6 +58,9 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
   .chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-family:inherit;font-size:13px;cursor:pointer}
   .chips button.on{background:var(--c1);color:#fff;border-color:var(--c1)}
+  .opt{display:inline-flex;align-items:center;gap:4px;margin:0 0 0 14px;font-size:13px;color:var(--ink);white-space:nowrap}
+  .opt input{width:auto}
+  tr.no-ing td.c-ing>*,tr.no-size td.c-size>*{visibility:hidden}
   tr.gh td{padding:12px 4px 6px;border-bottom:2px solid var(--line);font-size:15px}
   tr.gh .gadd{padding:4px 10px;font-size:13px;margin-inline-start:8px}
   @media(max-width:640px){ .hide-sm{display:none}
@@ -67,6 +70,9 @@
     table.cards tr{display:grid;grid-template-columns:1fr 1fr 64px 36px;gap:6px 8px;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;background:#fff}
     table.cards td{padding:0;width:auto}
     table.cards td.full{grid-column:1/-1}
+    table.cards tr.no-ing td.c-ing{display:none}
+    table.cards tr.no-size td.c-size{display:none}
+    table.cards tr.no-size td.w-price{grid-column:span 2}
     table.cards tr.gh{display:block;border:0;background:none;padding:10px 0 4px;margin:0}
     table.cards tr.gh td{display:block;border:0;padding:0}
     table.cards td.span2{grid-column:span 2}
@@ -273,8 +279,10 @@ function bindSave(collect){
   };
 }
 function menuRow(m){
-  return '<tr><td class="full" data-l="القسم"><input class="m-sec" value="'+esc(m.section)+'" placeholder="القسم"></td><td class="full" data-l="الصنف"><input class="m-item" value="'+esc(m.item)+'" placeholder="الصنف"></td>'+
-    '<td class="full" data-l="المكونات"><input class="m-ing" value="'+esc(m.ingredients)+'" placeholder="المكونات"></td><td class="w-size" data-l="الحجم"><input class="m-size" value="'+esc(m.size)+'" placeholder="الحجم"></td>'+
+  var hi=!!(m.ingredients||'').trim(),hs=!!(m.size||'').trim();
+  return '<tr class="'+(hi?'':'no-ing ')+(hs?'':'no-size')+'"><td class="full" data-l="القسم"><input class="m-sec" value="'+esc(m.section)+'" placeholder="القسم"></td><td class="full" data-l="الصنف"><input class="m-item" value="'+esc(m.item)+'" placeholder="الصنف"></td>'+
+    '<td class="full opts"><label class="opt"><input type="checkbox" class="t-ing"'+(hi?' checked':'')+'> له مكونات</label><label class="opt"><input type="checkbox" class="t-size"'+(hs?' checked':'')+'> له حجم</label></td>'+
+    '<td class="full c-ing" data-l="المكونات"><input class="m-ing" value="'+esc(m.ingredients)+'" placeholder="المكونات"></td><td class="w-size c-size" data-l="الحجم"><input class="m-size" value="'+esc(m.size)+'" placeholder="الحجم"></td>'+
     '<td class="w-price" data-l="السعر"><input class="m-price" inputmode="decimal" value="'+esc(m.price)+'" placeholder="السعر"></td>'+
     '<td class="w-chk" data-l="متوفر"><input type="checkbox" class="m-av"'+(m.available?' checked':'')+'></td><td class="del"><button title="حذف">×</button></td></tr>';
 }
@@ -282,11 +290,11 @@ function drawMenu(){
   var pane=document.getElementById('pane');
   var groups=[],gi={};
   st.cfg.menu.forEach(function(m){var k=m.section||'أخرى';if(!(k in gi)){gi[k]=groups.length;groups.push({name:k,items:[]});}groups[gi[k]].items.push(m);});
-  var grp=function(g){return '<tbody class="grp" data-sec="'+esc(g.name)+'"><tr class="gh"><td colspan="7"><b>'+esc(g.name)+'</b> <span class="muted">('+g.items.length+')</span>'+
+  var grp=function(g){return '<tbody class="grp" data-sec="'+esc(g.name)+'"><tr class="gh"><td colspan="8"><b>'+esc(g.name)+'</b> <span class="muted">('+g.items.length+')</span>'+
     '<button class="btn light gadd" type="button">+ صنف في هذا القسم</button></td></tr>'+g.items.map(menuRow).join('')+'</tbody>';};
   pane.innerHTML='<div class="card"><h3 style="margin-top:0">القائمة والأسعار</h3><p class="muted">الأسعار بالألف جنيه. الصنف بدون سعر أو غير متوفر لا يظهر للعملاء. لأحجام نفس الصنف اكتب الصنف في عدة صفوف بأحجام مختلفة.</p>'+
     '<div class="chips" id="mfil"></div>'+
-    '<div class="scroll"><table class="cards" id="mtab"><thead><tr><th>القسم</th><th>الصنف</th><th>المكونات</th><th>الحجم</th><th>السعر</th><th>متوفر</th><th></th></tr></thead>'+
+    '<div class="scroll"><table class="cards" id="mtab"><thead><tr><th>القسم</th><th>الصنف</th><th>خيارات</th><th>المكونات</th><th>الحجم</th><th>السعر</th><th>متوفر</th><th></th></tr></thead>'+
     groups.map(grp).join('')+'</table></div><div style="margin-top:8px"><button class="btn light" id="madd">+ قسم جديد</button></div>'+saveBar()+'</div>';
   var tab=document.getElementById('mtab'),fil=document.getElementById('mfil');
   var drawChips=function(){
@@ -296,6 +304,11 @@ function drawMenu(){
     [].forEach.call(tab.querySelectorAll('tbody.grp'),function(t){t.hidden=!!st.msec&&t.getAttribute('data-sec')!==st.msec;});
   };
   fil.addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(b){st.msec=b.getAttribute('data-s');drawChips();}});
+  tab.addEventListener('change',function(e){
+    var t=e.target,tr=t.closest('tr');
+    if(t.classList.contains('t-ing')){tr.classList.toggle('no-ing',!t.checked);if(t.checked)tr.querySelector('.m-ing').focus();}
+    if(t.classList.contains('t-size')){tr.classList.toggle('no-size',!t.checked);if(t.checked)tr.querySelector('.m-size').focus();}
+  });
   tab.addEventListener('click',function(e){
     if(e.target.closest('td.del button')){e.target.closest('tr').remove();st.dirty=true;return;}
     var ga=e.target.closest('.gadd');
@@ -311,7 +324,7 @@ function drawMenu(){
   };
   drawChips();
   bindSave(function(){return{menu:[].map.call(tab.querySelectorAll('tbody.grp tr:not(.gh)'),function(tr){var q=function(c){return tr.querySelector(c);};
-    return{section:q('.m-sec').value,item:q('.m-item').value,ingredients:q('.m-ing').value,size:q('.m-size').value,price:q('.m-price').value.trim(),available:q('.m-av').checked};})};});
+    return{section:q('.m-sec').value,item:q('.m-item').value,ingredients:tr.classList.contains('no-ing')?'':q('.m-ing').value,size:tr.classList.contains('no-size')?'':q('.m-size').value,price:q('.m-price').value.trim(),available:q('.m-av').checked};})};});
 }
 function delRow(d){
   return '<tr><td class="full" data-l="المنطقة"><select class="d-area">'+['شرق كسلا','غرب كسلا'].map(function(a){return '<option'+(d.area===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select></td>'+
