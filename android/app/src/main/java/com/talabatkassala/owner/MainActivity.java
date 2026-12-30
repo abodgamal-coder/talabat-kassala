@@ -12,6 +12,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 
@@ -46,7 +49,30 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    setContentView(web);
+    if (Build.VERSION.SDK_INT >= 30) {
+      getWindow().setDecorFitsSystemWindows(false);
+    } else {
+      getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+    getWindow().setStatusBarColor(0x00000000);
+    getWindow().setNavigationBarColor(0x00000000);
+    FrameLayout root = new FrameLayout(this);
+    root.setBackgroundColor(0xFF1F5C46);
+    root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+    root.setOnApplyWindowInsetsListener((v, insets) -> {
+      int l, t, r, b;
+      if (Build.VERSION.SDK_INT >= 30) {
+        android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+        l = i.left; t = i.top; r = i.right; b = i.bottom;
+      } else {
+        l = insets.getSystemWindowInsetLeft(); t = insets.getSystemWindowInsetTop();
+        r = insets.getSystemWindowInsetRight(); b = insets.getSystemWindowInsetBottom();
+      }
+      v.setPadding(l, t, r, b);
+      return insets;
+    });
+    setContentView(root);
     if (state != null) web.restoreState(state); else web.loadUrl(URL);
   }
 
