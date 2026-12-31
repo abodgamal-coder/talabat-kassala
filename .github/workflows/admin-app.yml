@@ -1,0 +1,55 @@
+name: Build admin app
+
+on:
+  push:
+    branches: [main]
+    paths: ['android-admin/**', '.github/workflows/admin-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: admin-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Firebase file
+        id: fb
+        run: |
+          if [ -f android-admin/app/google-services.json ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::android-admin/app/google-services.json is not uploaded yet, so the admin app was not built."
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.fb.outputs.ok == '1'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.fb.outputs.ok == '1'
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build APK
+        if: steps.fb.outputs.ok == '1'
+        run: gradle -p android-admin assembleRelease --no-daemon
+
+      - name: Publish APK to the site
+        if: steps.fb.outputs.ok == '1'
+        run: |
+          cp android-admin/app/build/outputs/apk/release/app-release.apk admin-app.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add admin-app.apk
+          git commit -m "Build admin app ${GITHUB_RUN_NUMBER}" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
