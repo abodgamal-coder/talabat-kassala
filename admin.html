@@ -7,14 +7,19 @@
 <title>لوحة التحكم | طلبات كسلا</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="brand/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="brand/icon-192.png">
+<link rel="apple-touch-icon" href="brand/icon-512.png">
 <style>
-  :root{--c1:#1d4d3a;--c2:#2f6b50;--bg:#f6f3ec;--card:#fff;--ink:#22201c;--muted:#6b665e;--line:#e6e0d4;--s1:#257de0;--s2:#f47230;--bad:#c62828}
+  :root{--c1:#215F43;--c2:#3F895B;--bg:#F9F6EE;--card:#fff;--ink:#22201c;--muted:#6b665e;--line:#e6e0d4;--s1:#257de0;--s2:#f47230;--bad:#c62828}
   *{box-sizing:border-box}
   body{margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
   header{background:linear-gradient(160deg,var(--c1),var(--c2));color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   header h1{margin:0;font-size:20px;font-weight:800;flex:1}
-  header .en{font-family:Georgia,serif;letter-spacing:2px;font-size:12px;opacity:.85;display:block;font-weight:400}
+  header .en{font-family:'Poppins',Arial,sans-serif;letter-spacing:1px;font-size:12px;opacity:.85;display:block;font-weight:500}
+  header .hlogo{width:44px;height:44px;flex:none;background:#F9F6EE;border-radius:12px;display:flex;align-items:center;justify-content:center;border:2px solid #DDA12A}
+  header .hlogo img{width:34px;height:auto;display:block}
   header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:14px}
   main{max-width:1200px;margin:0 auto;padding:14px}
   .login{max-width:360px;margin:60px auto;background:#fff;border-radius:14px;padding:20px}
@@ -72,7 +77,7 @@
 </style>
 </head>
 <body>
-<header><h1>لوحة التحكم · طلبات كسلا<span class="en">TALABAT KASSALA · ADMIN</span></h1><button id="refresh" hidden>تحديث</button><button id="logout" hidden>خروج</button></header>
+<header><div class="hlogo"><img src="brand/logo-mark.svg" alt=""></div><h1>لوحة التحكم · طلبات كسلا<span class="en">Talabat Kassala · Admin</span></h1><button id="refresh" hidden>تحديث</button><button id="logout" hidden>خروج</button></header>
 <main id="app"></main>
 <div class="tip" id="tip"></div>
 <script>

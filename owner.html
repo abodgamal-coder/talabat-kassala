@@ -7,14 +7,19 @@
 <title>صفحة المطعم | طلبات كسلا</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="brand/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="brand/icon-192.png">
+<link rel="apple-touch-icon" href="brand/icon-512.png">
 <style>
-  :root{--c1:#1d4d3a;--c2:#2f6b50;--acc:#a3201b;--bg:#f6f3ec;--ink:#22201c;--muted:#6b665e;--line:#e6e0d4;--bad:#c62828;--ok:#1b6e3c}
+  :root{--c1:#215F43;--c2:#3F895B;--acc:#795340;--bg:#F9F6EE;--ink:#22201c;--muted:#6b665e;--line:#e6e0d4;--bad:#c62828;--ok:#1b6e3c}
   *{box-sizing:border-box}
   body{margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
   header{background:linear-gradient(160deg,var(--c1),var(--c2));color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   header h1{margin:0;font-size:19px;font-weight:800;flex:1}
   header h1 small{display:block;font-size:12px;font-weight:400;opacity:.85}
+  header .hlogo{width:44px;height:44px;flex:none;background:#F9F6EE;border-radius:12px;display:flex;align-items:center;justify-content:center;border:2px solid #DDA12A}
+  header .hlogo img{width:34px;height:auto;display:block}
   header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:14px}
   main{max-width:980px;margin:0 auto;padding:12px}
   .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}
@@ -106,7 +111,7 @@
 </style>
 </head>
 <body>
-<header><h1 id="ttl">صفحة المطعم<small>طلبات كسلا</small></h1><button id="logout" hidden>خروج</button></header>
+<header><div class="hlogo"><img src="brand/logo-mark.svg" alt=""></div><h1 id="ttl">صفحة المطعم<small>طلبات كسلا</small></h1><button id="logout" hidden>خروج</button></header>
 <main id="app"></main>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbzGezVruFyOa-YpZL7qKaPyhHaZz-iq9rx9Vi8ghChYGpTHBi0zWiKO4sskzclQsSohDg/exec';
