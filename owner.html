@@ -454,7 +454,7 @@ function drawMenu(){
     return{section:q('.m-sec').value,item:q('.m-item').value,ingredients:tr.classList.contains('no-ing')?'':q('.m-ing').value,size:tr.classList.contains('no-size')?'':q('.m-size').value,price:q('.m-price').value.trim(),available:q('.m-av').checked};})};});
 }
 function delRow(d){
-  return '<tr><td class="full" data-l="المنطقة"><select class="d-area">'+['شرق كسلا','غرب كسلا'].map(function(a){return '<option'+(d.area===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select></td>'+
+  return '<tr><td class="full" data-l="المنطقة"><select class="d-area">'+['شرق القاش','غرب القاش'].map(function(a){return '<option'+((({'شرق كسلا':'شرق القاش','غرب كسلا':'غرب القاش'})[d.area]||d.area)===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select></td>'+
     '<td class="full" data-l="الحي"><input class="d-dist" value="'+esc(d.district)+'" placeholder="اسم الحي"></td><td class="w-price span2" data-l="سعر التوصيل"><input class="d-price" inputmode="decimal" value="'+esc(d.price)+'" placeholder="السعر"></td>'+
     '<td class="w-chk" data-l="متاح"><input type="checkbox" class="d-av"'+(d.available?' checked':'')+'></td><td class="del"><button title="حذف">×</button></td></tr>';
 }
@@ -467,7 +467,7 @@ function drawDelivery(){
   body.addEventListener('click',function(e){if(e.target.closest('td.del button')){e.target.closest('tr').remove();st.dirty=true;}});
   document.getElementById('dadd').onclick=function(){
     var last=body.querySelector('tr:last-child .d-area');
-    body.insertAdjacentHTML('beforeend',delRow({area:last?last.value:'شرق كسلا',district:'',price:'',available:true}));
+    body.insertAdjacentHTML('beforeend',delRow({area:last?last.value:'شرق القاش',district:'',price:'',available:true}));
     body.querySelector('tr:last-child .d-dist').focus();st.dirty=true;
   };
   bindSave(function(){return{delivery:[].map.call(body.querySelectorAll('tr'),function(tr){var q=function(c){return tr.querySelector(c);};
