@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     getWindow().setStatusBarColor(0x00000000);
     getWindow().setNavigationBarColor(0x00000000);
     FrameLayout root = new FrameLayout(this);
-    root.setBackgroundColor(0xFF1F5C46);
+    root.setBackgroundColor(0xFF215F43);
     root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     root.setOnApplyWindowInsetsListener((v, insets) -> {
       int l, t, r, b;
