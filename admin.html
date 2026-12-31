@@ -21,6 +21,13 @@
   input,select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
   .login input{width:100%;margin:10px 0}
   .btn{background:var(--c1);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+  .atabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .atabs button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-family:inherit;font-size:15px;cursor:pointer}
+  .atabs button.on{background:var(--c1);color:#fff;border-color:var(--c1)}
+  table.rt{width:100%;border-collapse:collapse;font-size:14px}
+  table.rt th,table.rt td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right}
+  table.rt th{color:var(--muted);font-weight:600;font-size:13px}
+  .wrapx{overflow-x:auto}
   .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
   .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .seg button{border:0;background:none;padding:8px 12px;font-family:inherit;font-size:14px;cursor:pointer;color:var(--muted)}
@@ -72,7 +79,7 @@
 // Same Apps Script web app URL as the customer page
 var API = 'https://script.google.com/macros/s/AKfycbzGezVruFyOa-YpZL7qKaPyhHaZz-iq9rx9Vi8ghChYGpTHBi0zWiKO4sskzclQsSohDg/exec';
 var app=document.getElementById('app'),tip=document.getElementById('tip'),data=null,pw=sessionStorage.getItem('tk_admin')||'';
-var f={range:'7',r:'',s:'',q:'',from:'',to:''};
+var f={tab:'dash',range:'7',r:'',s:'',q:'',from:'',to:''};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function post(b){b.password=pw;return fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
 function n(x){return (Math.round((x||0)*100)/100).toLocaleString('en-US');}
@@ -136,10 +143,12 @@ function group(list,keyFn,valFn){
 }
 function cnt(v){return String(v);}
 
+function rSel(){return '<select id="fr"><option value="">كل المطاعم</option>'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'"'+(f.r===r.id?' selected':'')+'>'+esc(r.name)+'</option>';}).join('')+'</select>';}
 function draw(){
+  var tabs='<div class="atabs">'+[['dash','لوحة المتابعة'],['rest','إدارة المطاعم'],['orders','الطلبات']].map(function(t){return '<button data-tab="'+t[0]+'"'+(f.tab===t[0]?' class="on"':'')+'>'+t[1]+'</button>';}).join('')+'</div>';
   var rangeBtns=[['1','اليوم'],['7','7 أيام'],['30','30 يوما'],['all','الكل']];
   var h='<div class="filters"><div class="seg">'+rangeBtns.map(function(b){return '<button data-r="'+b[0]+'"'+(f.range===b[0]?' class="on"':'')+'>'+b[1]+'</button>';}).join('')+'</div>'+
-    '<select id="fr"><option value="">كل المطاعم</option>'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'"'+(f.r===r.id?' selected':'')+'>'+esc(r.name)+'</option>';}).join('')+'</select>'+
+    rSel()+
     '<span class="muted">آخر تحديث '+esc(new Date().toLocaleTimeString('ar-EG',{timeZone:'Africa/Khartoum',hour:'2-digit',minute:'2-digit'}))+'</span></div>';
 
   var base=data.orders.filter(function(o){return inRange(o)&&(!f.r||o.rid===f.r);});
@@ -170,28 +179,36 @@ function draw(){
   h+='<div class="grid"><div class="card"><h2>طريقة الدفع</h2><div class="hint">عدد الطلبات، بدون الملغي</div>'+hbars(group(live,function(o){return o.payment;},function(){return 1;}),cnt,true)+'</div>';
   h+='<div class="card"><h2>حالة الطلبات</h2><div class="hint">كل الطلبات في الفترة</div>'+hbars(data.statuses.map(function(s){return{k:s,v:base.filter(function(o){return o.status===s;}).length};}).filter(function(r){return r.v;}),cnt,true)+'</div></div>';
 
-  h+='<details class="order" style="border-color:#888"><summary><b>صفحة صاحب المطعم وكلمة المرور</b></summary>'+
+  var dashH=h;
+  var t7=addDays(today(),-6);
+  h='<div class="card" style="margin-bottom:12px"><h2>المطاعم ('+data.restaurants.length+')</h2><div class="hint">من آخر 1000 طلب، والقيمة بدون الملغي</div><div class="wrapx"><table class="rt"><tr><th>المطعم</th><th>المعرف</th><th>كل الطلبات</th><th>آخر 7 أيام</th><th>قيمة الطلبات</th><th>تنتظر التأكيد</th><th></th></tr>'+
+    data.restaurants.map(function(r){var os=data.orders.filter(function(o){return o.rid===r.id;});
+      return '<tr><td><b>'+esc(r.name)+'</b></td><td dir="ltr">'+esc(r.id)+'</td><td>'+os.length+'</td><td>'+os.filter(function(o){return day(o.date)>=t7;}).length+'</td><td>'+n(os.filter(function(o){return o.status!=='ملغي';}).reduce(function(a,o){return a+o.total;},0))+'</td><td>'+os.filter(function(o){return o.status==='جديد';}).length+'</td>'+
+      '<td><a href="#" data-ro="'+esc(r.id)+'">الطلبات</a></td></tr>';}).join('')+'</table></div></div>';
+  h+='<div class="card" style="margin-bottom:12px"><h2>صفحة صاحب المطعم وكلمة المرور</h2>'+
     '<p class="muted">كل صاحب مطعم يدخل إلى صفحته بالمعرف وكلمة مرور تضعها أنت هنا، ويرى طلبات مطعمه فقط ويعدل القائمة والأسعار والتوصيل والإعدادات. رابط الصفحة: '+
     '<a href="owner.html" target="_blank" rel="noopener">صفحة المطعم</a></p>'+
     '<div class="filters"><select id="opr">'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name)+' ('+esc(r.id)+')</option>';}).join('')+'</select>'+
-    '<input id="opw" type="text" autocomplete="off" placeholder="كلمة مرور جديدة لصاحب المطعم"><button class="btn" id="opsave">حفظ</button></div><div class="err" id="operr"></div></details>';
-  h+='<details class="order" style="border-color:#888"><summary><b>إضافة مطعم جديد</b></summary>'+
+    '<input id="opw" type="text" autocomplete="off" placeholder="كلمة مرور جديدة لصاحب المطعم"><button class="btn" id="opsave">حفظ</button></div><div class="err" id="operr"></div></div>';
+  h+='<div class="card" style="margin-bottom:12px"><h2>إضافة مطعم جديد</h2>'+
     '<p class="muted">ينشئ شيت جديد للمطعم في حسابك. شاركه مع صاحب المطعم (محرر)، وبعد أن يكمل الأسعار والتوصيل غيّر "ظاهر في الصفحة" إلى نعم في شيت الإدارة.</p>'+
-    '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></details>';
+    '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></div>';
+  var restH=h;
+  h='';
 
   var src=(f.from||f.to)?data.orders.filter(function(o){var d=day(o.date);
-    return (!f.r||o.rid===f.r)&&(!f.from||d>=f.from)&&(!f.to||d<=f.to);}):base;
+    return (!f.r||o.rid===f.r)&&(!f.from||d>=f.from)&&(!f.to||d<=f.to);}):data.orders.filter(function(o){return !f.r||o.rid===f.r;});
   var list=src.filter(function(o){
     if(f.s&&o.status!==f.s)return false;
     if(f.q&&(o.no+' '+o.name+' '+o.phone).indexOf(f.q)<0)return false;return true;
   });
-  h+='<h2 style="margin:16px 0 10px;font-size:18px">الطلبات ('+list.length+')</h2><div class="filters">'+
+  h+='<h2 style="margin:16px 0 10px;font-size:18px">الطلبات ('+list.length+')</h2><div class="filters">'+rSel()+
     '<select id="fs"><option value="">كل الحالات</option>'+data.statuses.map(function(s){return '<option'+(f.s===s?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>'+
     '<input id="fq" placeholder="بحث بالاسم أو الهاتف أو رقم الطلب" value="'+esc(f.q)+'">'+
     '<label class="muted">من <input type="date" id="ffrom" value="'+esc(f.from)+'"></label>'+
     '<label class="muted">إلى <input type="date" id="fto" value="'+esc(f.to)+'"></label>'+
     ((f.from||f.to)?'<button class="btn" id="fclr" style="background:#888">مسح التاريخ</button>':'')+
-    '</div>'+((f.from||f.to)?'<div class="muted" style="margin:-6px 0 10px">القائمة تعرض الطلبات بين التاريخين، بغض النظر عن فترة الأعلى</div>':'');
+    '</div>'+(list.length?'<div class="muted" style="margin:-6px 0 10px">الإجمالي '+n(list.filter(function(o){return o.status!=='ملغي';}).reduce(function(a,o){return a+o.total;},0))+' ألف جنيه بدون الملغي</div>':'');
   if(!list.length)h+='<p class="muted">لا توجد طلبات</p>';
   list.slice(0,200).forEach(function(o){
     var rc=safeUrl(o.receipt);
@@ -206,26 +223,28 @@ function draw(){
       '<div>الدفع: '+esc(o.payment)+(rc?' · <a href="#" data-rc="'+esc(o.no)+'">صورة الإشعار</a>':'')+'</div></div>'+
       (o.notes?'<div class="muted">ملاحظات: '+esc(o.notes)+'</div>':'')+'</div>';
   });
-  app.innerHTML=h;
+  app.innerHTML=tabs+(f.tab==='dash'?dashH:f.tab==='rest'?restH:h);
+  document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){f.tab=b.getAttribute('data-tab');draw();window.scrollTo(0,0);};});
+  document.querySelectorAll('[data-ro]').forEach(function(a){a.onclick=function(e){e.preventDefault();f.r=a.getAttribute('data-ro');f.s='';f.q='';f.tab='orders';draw();window.scrollTo(0,0);};});
 
   document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){f.range=b.getAttribute('data-r');draw();};});
-  document.getElementById('fr').onchange=function(){f.r=this.value;draw();};
-  document.getElementById('fs').onchange=function(){f.s=this.value;draw();};
-  document.getElementById('ffrom').onchange=function(){f.from=this.value;draw();};
-  document.getElementById('fto').onchange=function(){f.to=this.value;draw();};
+  (document.getElementById('fr')||{}).onchange=function(){f.r=this.value;draw();};
+  (document.getElementById('fs')||{}).onchange=function(){f.s=this.value;draw();};
+  (document.getElementById('ffrom')||{}).onchange=function(){f.from=this.value;draw();};
+  (document.getElementById('fto')||{}).onchange=function(){f.to=this.value;draw();};
   if(document.getElementById('fclr'))document.getElementById('fclr').onclick=function(){f.from='';f.to='';draw();};
-  document.getElementById('fq').oninput=function(){f.q=this.value;draw();var el=document.getElementById('fq');el.focus();el.setSelectionRange(el.value.length,el.value.length);};
+  (document.getElementById('fq')||{}).oninput=function(){f.q=this.value;draw();var el=document.getElementById('fq');el.focus();el.setSelectionRange(el.value.length,el.value.length);};
   document.querySelectorAll('[data-tip]').forEach(function(el){
     el.onmousemove=function(e){tip.textContent=el.getAttribute('data-tip');tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px';};
     el.onmouseleave=function(){tip.style.display='none';};
   });
-  document.getElementById('opsave').onclick=function(){
+  (document.getElementById('opsave')||{}).onclick=function(){
     var b=this,e=document.getElementById('operr'),inp=document.getElementById('opw');b.disabled=true;e.textContent='جاري الحفظ...';
     post({action:'admin_owner_password',restaurant:document.getElementById('opr').value,ownerPassword:inp.value}).then(function(d){
       b.disabled=false;e.textContent=d.ok?'تم حفظ كلمة المرور. أرسلها لصاحب المطعم مع المعرف.':d.error;if(d.ok)inp.value='';
     }).catch(function(){b.disabled=false;e.textContent='تعذر الاتصال';});
   };
-  document.getElementById('nadd').onclick=function(){
+  (document.getElementById('nadd')||{}).onclick=function(){
     var b=this,e=document.getElementById('nerr');b.disabled=true;e.textContent='جاري الإنشاء...';
     post({action:'admin_add_restaurant',id:document.getElementById('nid').value.trim(),name:document.getElementById('nname').value.trim()}).then(function(d){
       b.disabled=false;
