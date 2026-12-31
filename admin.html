@@ -83,8 +83,8 @@
 <script>
 // Same Apps Script web app URL as the customer page
 var API = 'https://script.google.com/macros/s/AKfycbzGezVruFyOa-YpZL7qKaPyhHaZz-iq9rx9Vi8ghChYGpTHBi0zWiKO4sskzclQsSohDg/exec';
-var app=document.getElementById('app'),tip=document.getElementById('tip'),data=null,pw=sessionStorage.getItem('tk_admin')||'';
-var f={tab:'dash',range:'7',r:'',s:'',q:'',from:'',to:''};
+var app=document.getElementById('app'),tip=document.getElementById('tip'),data=null,store=window.TKApp?localStorage:sessionStorage,pw=store.getItem('tk_admin')||'';
+var f={tab:'dash',range:'7',r:'',s:'',q:'',from:'',to:'',dfrom:'',dto:'',da:'',dp:''};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function post(b){b.password=pw;return fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
 function n(x){return (Math.round((x||0)*100)/100).toLocaleString('en-US');}
@@ -115,20 +115,28 @@ function login(msg){
   document.getElementById('go').onclick=go;
   document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')go();};
 }
+function regPush(n){
+  if(!window.TKApp||!pw)return;
+  var t='';try{t=window.TKApp.getToken()||'';}catch(e){}
+  if(!t){if(n<15)setTimeout(function(){regPush(n+1);},2000);return;}
+  if(localStorage.getItem('tk_apush')===t)return;
+  post({action:'admin_register_token',token:t}).then(function(d){if(d.ok)localStorage.setItem('tk_apush',t);});
+}
 function load(first){
   if(!pw)return login();
   if(first)app.innerHTML='<p class="muted">جاري التحميل...</p>';
   post({action:'admin_orders'}).then(function(d){
-    if(!d.ok){sessionStorage.removeItem('tk_admin');pw='';return login(d.error);}
-    sessionStorage.setItem('tk_admin',pw);data=d;
+    if(!d.ok){store.removeItem('tk_admin');pw='';return login(d.error);}
+    store.setItem('tk_admin',pw);data=d;regPush(0);
     document.getElementById('refresh').hidden=false;document.getElementById('logout').hidden=false;
     draw();
   }).catch(function(){login('تعذر الاتصال');});
 }
 
 function inRange(o){
-  if(f.range==='all')return true;
   var d=day(o.date),t=today();
+  if(f.dfrom||f.dto)return (!f.dfrom||d>=f.dfrom)&&(!f.dto||d<=f.dto);
+  if(f.range==='all')return true;
   return d>=addDays(t,-(Number(f.range)-1))&&d<=t;
 }
 function parseItems(txt){
@@ -148,15 +156,22 @@ function group(list,keyFn,valFn){
 }
 function cnt(v){return String(v);}
 
+function areaOf(o){return ({'شرق كسلا':'شرق القاش','غرب كسلا':'غرب القاش'})[o.area]||o.area;}
+function payKinds(){var m={};data.orders.forEach(function(o){if(o.payment)m[o.payment]=1;});return Object.keys(m);}
 function rSel(){return '<select id="fr"><option value="">كل المطاعم</option>'+data.restaurants.map(function(r){return '<option value="'+esc(r.id)+'"'+(f.r===r.id?' selected':'')+'>'+esc(r.name)+'</option>';}).join('')+'</select>';}
 function draw(){
   var tabs='<div class="atabs">'+[['dash','لوحة المتابعة'],['rest','إدارة المطاعم'],['orders','الطلبات']].map(function(t){return '<button data-tab="'+t[0]+'"'+(f.tab===t[0]?' class="on"':'')+'>'+t[1]+'</button>';}).join('')+'</div>';
   var rangeBtns=[['1','اليوم'],['7','7 أيام'],['30','30 يوما'],['all','الكل']];
-  var h='<div class="filters"><div class="seg">'+rangeBtns.map(function(b){return '<button data-r="'+b[0]+'"'+(f.range===b[0]?' class="on"':'')+'>'+b[1]+'</button>';}).join('')+'</div>'+
+  var h='<div class="filters"><div class="seg">'+rangeBtns.map(function(b){return '<button data-r="'+b[0]+'"'+(f.range===b[0]&&!f.dfrom&&!f.dto?' class="on"':'')+'>'+b[1]+'</button>';}).join('')+'</div>'+
     rSel()+
+    '<label class="muted">من <input type="date" id="dfrom" value="'+esc(f.dfrom)+'"></label>'+
+    '<label class="muted">إلى <input type="date" id="dto" value="'+esc(f.dto)+'"></label>'+
+    '<select id="da"><option value="">كل المناطق</option>'+['شرق القاش','غرب القاش'].map(function(a){return '<option'+(f.da===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select>'+
+    '<select id="dp"><option value="">كل طرق الدفع</option>'+payKinds().map(function(a){return '<option'+(f.dp===a?' selected':'')+'>'+esc(a)+'</option>';}).join('')+'</select>'+
+    ((f.dfrom||f.dto||f.da||f.dp)?'<button class="btn" id="dclr" style="background:#888">مسح الفلاتر</button>':'')+
     '<span class="muted">آخر تحديث '+esc(new Date().toLocaleTimeString('ar-EG',{timeZone:'Africa/Khartoum',hour:'2-digit',minute:'2-digit'}))+'</span></div>';
 
-  var base=data.orders.filter(function(o){return inRange(o)&&(!f.r||o.rid===f.r);});
+  var base=data.orders.filter(function(o){return inRange(o)&&(!f.r||o.rid===f.r)&&(!f.da||areaOf(o)===f.da)&&(!f.dp||o.payment===f.dp);});
   var live=base.filter(function(o){return o.status!=='ملغي';});
   var sales=live.reduce(function(s,o){return s+o.total;},0);
   var waiting=base.filter(function(o){return o.status==='جديد';}).length;
@@ -168,19 +183,20 @@ function draw(){
     '<div class="kpi"><div class="l">تنتظر التأكيد</div><div class="v">'+waiting+'</div><div class="u">'+delivered+' تم توصيلها</div></div>'+
     '</div>';
 
-  var days=f.range==='all'?30:Math.max(Number(f.range),7),t=today(),cols=[];
+  var t=today(),days=f.range==='all'?30:Math.max(Number(f.range),7),cols=[];
+  if(f.dfrom||f.dto){var de=f.dto&&f.dto<t?f.dto:t,ds=f.dfrom||addDays(de,-29);t=de;days=Math.min(60,Math.max(1,Math.round((new Date(de)-new Date(ds))/864e5)+1));}
   for(var i=days-1;i>=0;i--){var d=addDays(t,-i);cols.push({d:d,v:base.filter(function(o){return day(o.date)===d;}).length});}
   var mx=Math.max.apply(null,cols.map(function(c){return c.v;}))||1,step=Math.ceil(days/7);
   var vb='<div class="vbars">'+cols.map(function(c){return '<div class="col" data-tip="'+esc(c.d+': '+c.v+' طلب')+'">'+(c.v?'<span class="n">'+c.v+'</span>':'')+'<div class="b" style="height:'+(c.v?Math.max(3,140*c.v/mx):0)+'px"></div></div>';}).join('')+'</div>'+
     '<div class="vx">'+cols.map(function(c,i){return '<span>'+((days-1-i)%step===0?esc(c.d.slice(5).replace('-','/')):'')+'</span>';}).join('')+'</div>'+
     '<details class="tvw"><summary>عرض كجدول</summary><table class="tv"><tr><th>اليوم</th><th>الطلبات</th></tr>'+cols.filter(function(c){return c.v;}).map(function(c){return '<tr><td>'+c.d+'</td><td>'+c.v+'</td></tr>';}).join('')+'</table></details>';
-  h+='<div class="grid"><div class="card"><h2>الطلبات في اليوم</h2><div class="hint">'+(f.range==='all'?'آخر 30 يوما':'الفترة المختارة')+'، كل الحالات</div>'+vb+'</div>';
+  h+='<div class="grid"><div class="card"><h2>الطلبات في اليوم</h2><div class="hint">'+(f.dfrom||f.dto?'من '+esc(addDays(t,-(days-1)))+' إلى '+esc(t):f.range==='all'?'آخر 30 يوما':'الفترة المختارة')+'، كل الحالات</div>'+vb+'</div>';
   h+='<div class="card"><h2>قيمة الطلبات حسب المطعم</h2><div class="hint">ألف جنيه، بدون الملغي</div>'+hbars(group(live,function(o){return o.restaurant;},function(o){return o.total;}).slice(0,8),n)+'</div></div>';
 
   var items={};live.forEach(function(o){parseItems(o.items).forEach(function(it){items[it.name]=(items[it.name]||0)+it.qty;});});
   var itemRows=Object.keys(items).map(function(k){return{k:k,v:items[k]};}).sort(function(a,b){return b.v-a.v;}).slice(0,8);
   h+='<div class="grid"><div class="card"><h2>الأصناف الأكثر طلبا</h2><div class="hint">عدد القطع، بدون الملغي</div>'+hbars(itemRows,cnt)+'</div>';
-  h+='<div class="card"><h2>الطلبات حسب الحي</h2><div class="hint">عدد الطلبات، بدون الملغي</div>'+hbars(group(live,function(o){return o.area+' - '+o.district;},function(){return 1;}).slice(0,8),cnt)+'</div></div>';
+  h+='<div class="card"><h2>الطلبات حسب الحي</h2><div class="hint">عدد الطلبات، بدون الملغي</div>'+hbars(group(live,function(o){return areaOf(o)+' - '+o.district;},function(){return 1;}).slice(0,8),cnt)+'</div></div>';
   h+='<div class="grid"><div class="card"><h2>طريقة الدفع</h2><div class="hint">عدد الطلبات، بدون الملغي</div>'+hbars(group(live,function(o){return o.payment;},function(){return 1;}),cnt,true)+'</div>';
   h+='<div class="card"><h2>حالة الطلبات</h2><div class="hint">كل الطلبات في الفترة</div>'+hbars(data.statuses.map(function(s){return{k:s,v:base.filter(function(o){return o.status===s;}).length};}).filter(function(r){return r.v;}),cnt,true)+'</div></div>';
 
@@ -198,6 +214,7 @@ function draw(){
   h+='<div class="card" style="margin-bottom:12px"><h2>إضافة مطعم جديد</h2>'+
     '<p class="muted">ينشئ شيت جديد للمطعم في حسابك. شاركه مع صاحب المطعم (محرر)، وبعد أن يكمل الأسعار والتوصيل غيّر "ظاهر في الصفحة" إلى نعم في شيت الإدارة.</p>'+
     '<div class="filters"><input id="nid" placeholder="المعرف بالإنجليزي مثل: alnile" dir="ltr"><input id="nname" placeholder="اسم المطعم"><button class="btn" id="nadd">إنشاء</button></div><div class="err" id="nerr"></div></div>';
+  if(!window.TKApp)h+='<div class="card" style="margin-bottom:12px"><h2>تطبيق الإدارة للأندرويد</h2><p class="muted">ينبهك بكل طلب جديد من كل المطاعم، ويفتح هذه الصفحة. إذا ظهر تحذير عند التثبيت اختر تثبيت على أي حال.</p><a class="btn" style="display:inline-block;text-decoration:none" href="admin-app.apk" download>تحميل التطبيق</a></div>';
   var restH=h;
   h='';
 
@@ -232,7 +249,12 @@ function draw(){
   document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){f.tab=b.getAttribute('data-tab');draw();window.scrollTo(0,0);};});
   document.querySelectorAll('[data-ro]').forEach(function(a){a.onclick=function(e){e.preventDefault();f.r=a.getAttribute('data-ro');f.s='';f.q='';f.tab='orders';draw();window.scrollTo(0,0);};});
 
-  document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){f.range=b.getAttribute('data-r');draw();};});
+  document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){f.range=b.getAttribute('data-r');f.dfrom='';f.dto='';draw();};});
+  (document.getElementById('dfrom')||{}).onchange=function(){f.dfrom=this.value;draw();};
+  (document.getElementById('dto')||{}).onchange=function(){f.dto=this.value;draw();};
+  (document.getElementById('da')||{}).onchange=function(){f.da=this.value;draw();};
+  (document.getElementById('dp')||{}).onchange=function(){f.dp=this.value;draw();};
+  (document.getElementById('dclr')||{}).onclick=function(){f.dfrom='';f.dto='';f.da='';f.dp='';draw();};
   (document.getElementById('fr')||{}).onchange=function(){f.r=this.value;draw();};
   (document.getElementById('fs')||{}).onchange=function(){f.s=this.value;draw();};
   (document.getElementById('ffrom')||{}).onchange=function(){f.from=this.value;draw();};
@@ -266,7 +288,7 @@ function draw(){
   };});
 }
 document.getElementById('refresh').onclick=function(){load(false);};
-document.getElementById('logout').onclick=function(){sessionStorage.removeItem('tk_admin');pw='';data=null;login();};
+document.getElementById('logout').onclick=function(){store.removeItem('tk_admin');localStorage.removeItem('tk_apush');pw='';data=null;login();};
 load(true);
 setInterval(function(){var a=document.activeElement;if(data&&pw&&!(a&&/INPUT|SELECT/.test(a.tagName)))load(false);},60000);
 </script>
